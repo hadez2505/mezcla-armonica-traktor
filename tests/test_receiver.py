@@ -172,6 +172,49 @@ class ReceiverTest(unittest.TestCase):
         for campo in ("t", "path", "deck", "us", "body"):
             self.assertIn(campo, primera)
 
+    def test_10_origin_local_recibe_cabecera_cors(self):
+        for origin in ("null", "http://localhost:3000", "http://127.0.0.1:8099"):
+            req = urllib.request.Request(f"http://127.0.0.1:{self.port}/stats",
+                                         headers={"Origin": origin})
+            with urllib.request.urlopen(req, timeout=10) as r:
+                self.assertEqual(r.status, 200)
+                self.assertEqual(r.headers.get("Access-Control-Allow-Origin"), origin)
+
+    def test_11_origin_externo_rechazado(self):
+        for origin in ("https://evil.example", "http://notlocalhost.com", "https://localhost.evil.com"):
+            for path in ("/stats", "/events"):
+                req = urllib.request.Request(f"http://127.0.0.1:{self.port}{path}",
+                                             headers={"Origin": origin})
+                try:
+                    urllib.request.urlopen(req, timeout=10)
+                    self.fail(f"debía rechazar {origin}{path}")
+                except urllib.error.HTTPError as e:
+                    self.assertEqual(e.code, 403, f"{origin}{path}")
+
+    def test_12_post_cross_origin_no_se_registra(self):
+        before = self.stats()["total"]
+        req = urllib.request.Request(f"http://127.0.0.1:{self.port}/deckLoaded/A",
+                                     data=json.dumps({"title": "falso"}).encode(),
+                                     headers={"Content-Type": "application/json",
+                                              "Origin": "https://evil.example"}, method="POST")
+        try:
+            urllib.request.urlopen(req, timeout=10)
+            self.fail("debía rechazar el POST externo")
+        except urllib.error.HTTPError as e:
+            self.assertEqual(e.code, 403)
+        self.assertEqual(self.stats()["total"], before, "el evento falso no debe contarse")
+
+    def test_13_post_sin_origin_se_acepta(self):
+        # Traktor y curl no mandan Origin: ese camino tiene que seguir funcionando
+        self.assertEqual(self.post("/updateDeck/A", {"tempo": 121})[0], 204)
+
+    def test_14_options_responde_cors(self):
+        req = urllib.request.Request(f"http://127.0.0.1:{self.port}/events", method="OPTIONS",
+                                     headers={"Origin": "null"})
+        with urllib.request.urlopen(req, timeout=10) as r:
+            self.assertEqual(r.status, 204)
+            self.assertEqual(r.headers.get("Access-Control-Allow-Origin"), "null")
+
     def test_09_cuerpo_demasiado_grande(self):
         code, _, _ = self.post("/updateDeck/A", None, raw=b"x" * (receiver.MAX_BODY + 10))
         self.assertEqual(code, 413)

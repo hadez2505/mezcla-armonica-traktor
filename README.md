@@ -28,6 +28,17 @@ reglas del veredicto, notaciones, el generador y —lo importante— la página 
 cuyo bloque de teoría se ejecuta en Node (`tests/page_engine.mjs`) y se compara
 contra una implementación independiente. Sale con código 0 si todo pasa.
 
+## Modo en vivo (T5)
+
+Con el receptor corriendo, la página sigue sola el deck cargado en Traktor:
+
+    python3 tools/receiver.py --port 8080
+    open src/rueda-interactiva.html
+
+La barra superior muestra estado de conexión, el tema y la tonalidad de cada deck, y el
+veredicto entre el deck que estás siguiendo y el otro. Un clic en la rueda pasa a modo manual;
+el botón «seguir en vivo» vuelve atrás.
+
 ## Receptor de eventos (T2)
 
     python3 tools/receiver.py --port 8080 --log events.jsonl
