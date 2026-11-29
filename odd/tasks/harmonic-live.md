@@ -76,6 +76,21 @@ Aceptación: desinstalar deja Traktor exactamente como estaba.
 | T6 | Orden por BPM contra master clock | S8 | inline | pendiente | — |
 | T7 | Empaquetado para bolo y desinstalador | S9, S10 | inline | pendiente | — |
 
+**Ensayo de Key Lock (2026-11-29)** — con Key Lock apagado en el deck A, la tonalidad **sí** cambia y el mod lo informa:
+
+```
+tempo 1.000  → resultingKey "6m"     (= 1A, la del archivo)
+tempo 1.075  → resultingKey "~ 1m"   (= 8A, +1 semitono)
+tempo 0.920  → resultingKey "~ 11m"  (= 6A, −1 semitono)
+```
+
+Dos hallazgos de formato que rompían la página:
+
+1. **Traktor prefija con `~`** la tonalidad deducida al mover el tempo (`"~ 1m"`). Nuestros parsers exigían el texto limpio, así que devolvían nulo y la página seguía mostrando la tonalidad del archivo en vez de la que suena. Ahora `cleanKeyText()` quita el prefijo, marca `aprox` y el chip muestra `~8A`.
+2. **`resultingKey` manda sobre `keyText`**, ahora en un solo lugar (`camelotFromEvent`) y no en dos sitios distintos. Los tests fijaron esa prioridad: `{resultingKey:'~ 1m', keyText:'1A'}` → 8A aproximada.
+
+También se confirmó el control: el deck B, con Key Lock activo, mantuvo `10m` sin cambios durante todo el ensayo.
+
 **Corrección de T5 (2026-11-29)** — el usuario reportó que la rueda saltaba entre las dos tonalidades. Causa: el mod **re-emite `deckLoaded` cada ~7 s** aunque nadie cargue nada (250 eventos, 6 combinaciones distintas, alternando deck A y deck B). El código tomaba "último evento llegado" como "deck que el usuario está trabajando". Arreglado en tres piezas:
 1. **`isNewLoad()`**: sólo cuenta como carga si cambió el título o la ruta respecto de lo último visto en ese deck, y si el aviso trae tema. Los repetidos actualizan datos del deck pero no mueven la rueda. La primera aparición de un deck tampoco se roba la referencia si ya hay una.
 2. **Modos explícitos**: `auto` (sigue al deck cuyo tema cambió), `A` o `B` (fijado por clic en el chip) y `manual`. `syncRefFromMode()` alinea la referencia con el modo en un solo lugar, antes de dibujar.

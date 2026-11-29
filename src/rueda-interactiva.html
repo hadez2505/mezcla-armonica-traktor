@@ -163,32 +163,45 @@ function musical(n,l){ return l==='A' ? NMN[n] : NMJ[n]; }
 /* ---------- en vivo: lógica pura (sin DOM, testeable) ---------- */
 const REL_URL = 'http://127.0.0.1:8080';
 
-// "10A" / "10a" / " 4A " -> {n,l}
+// Traktor marca con "~" la tonalidad que dedujo al mover el tempo (Key Lock apagado).
+// Ej.: "~ 1m" = aproximada. Se limpia el prefijo y se conserva el dato.
+function cleanKeyText(text){
+  const s = String(text == null ? '' : text).trim();
+  const aprox = /^[~≈]/.test(s);
+  return {text: s.replace(/^[~≈]\s*/, '').trim(), aprox};
+}
+// "10A" / "10a" / " 4A " / "~ 8A" -> {n,l,aprox}
 function parseCamelot(text){
-  const m = String(text||'').trim().toUpperCase().match(/^(\d{1,2})\s*([AB])$/);
+  const {text:t, aprox} = cleanKeyText(text);
+  const m = t.toUpperCase().match(/^(\d{1,2})\s*([AB])$/);
   if (!m) return null;
   const n = +m[1];
-  return n >= 1 && n <= 12 ? {n, l:m[2]} : null;
+  return n >= 1 && n <= 12 ? {n, l:m[2], aprox} : null;
 }
 
 // Open Key -> Camelot: número + 7 (mód 12), m->A, d->B. "9m" -> 4A, "1d" -> 8B
 function openKeyToCamelot(text){
-  const m = String(text||'').trim().match(/^(\d{1,2})\s*([md])$/i);
+  const {text:t, aprox} = cleanKeyText(text);
+  const m = t.match(/^(\d{1,2})\s*([md])$/i);
   if (!m) return null;
   const ok = +m[1];
   if (ok < 1 || ok > 12) return null;
-  return {n: ((ok - 1 + 7) % 12) + 1, l: m[2].toLowerCase() === 'm' ? 'A' : 'B'};
+  return {n: ((ok - 1 + 7) % 12) + 1, l: m[2].toLowerCase() === 'm' ? 'A' : 'B', aprox};
 }
 
-// Del payload del mod: keyText (Camelot) manda; si no, key (Open Key); si no, el comentario.
+// Tonalidad del evento, en orden de autoridad:
+// resultingKey (la que suena, cambia con Key Lock apagado) → keyText (Camelot del archivo)
+// → key (Open Key) → comentario del archivo.
 function camelotFromEvent(body){
   if (!body) return null;
+  const rk = parseCamelot(body.resultingKey) || openKeyToCamelot(body.resultingKey);
+  if (rk) return {...rk, from:'resultingKey'};
   const a = parseCamelot(body.keyText);
   if (a) return {...a, from:'keyText'};
   const b = openKeyToCamelot(body.key);
   if (b) return {...b, from:'openKey'};
   const c = String(body.comment||'').match(/(\d{1,2})\s*([AB])\b/i);
-  if (c) return {n:+c[1], l:c[2].toUpperCase(), from:'comment'};
+  if (c) return {n:+c[1], l:c[2].toUpperCase(), aprox:false, from:'comment'};
   return null;
 }
 
@@ -384,7 +397,7 @@ function deckMeta(d){
   const x = LIVE.decks[d];
   if (!x) return '—';
   const partes = [];
-  if (x.key) partes.push(`${x.key.n}${x.key.l}`);
+  if (x.key) partes.push(`${x.key.aprox ? '~' : ''}${x.key.n}${x.key.l}`);
   if (x.bpm) partes.push(`${Math.round(x.bpm.base)} bpm`);
   if (x.elapsed != null) partes.push(fmtTime(x.elapsed) + (x.length ? ' / ' + fmtTime(x.length) : ''));
   return partes.join(' · ') || '—';
@@ -453,14 +466,13 @@ function liveEvent(ev){
 
   const cur = LIVE.decks[deck] || {};
   const fromText = camelotFromEvent(body);
-  const rk = parseCamelot(body.resultingKey) || openKeyToCamelot(body.resultingKey);
 
   // El aviso repetido de "deck cargado" no mueve nada: sólo cuenta si el tema cambió.
   const cargaReal = kind === 'deckLoaded' && isNewLoad(cur.trackId, body);
 
   LIVE.decks[deck] = {
     title: body.title || cur.title || '',
-    key: rk || fromText || cur.key || null,
+    key: fromText || cur.key || null,
     bpm: body.bpm ? normalizeBpm(body.bpm) : (cur.bpm || null),
     lock: 'isKeyLockOn' in body ? body.isKeyLockOn : cur.lock,
     elapsed: 'elapsedTime' in body ? body.elapsedTime : cur.elapsed,
