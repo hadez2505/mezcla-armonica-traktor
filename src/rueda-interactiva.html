@@ -380,7 +380,9 @@ function liveRender(){
     el.classList.toggle('loaded', !!LIVE.decks[d]);
     el.classList.toggle('sig', LIVE.on && LIVE.follow && LIVE.sig === d);
   }
-  document.getElementById('follow').setAttribute('aria-pressed', String(LIVE.follow));
+  const fb = document.getElementById('follow');
+  fb.setAttribute('aria-pressed', String(LIVE.follow));
+  fb.textContent = LIVE.follow ? 'siguiendo' : 'seguir en vivo';
   const other = LIVE.sig === 'A' ? 'B' : 'A';
   const o = LIVE.decks[other];
   const rel = document.getElementById('otherrel');
