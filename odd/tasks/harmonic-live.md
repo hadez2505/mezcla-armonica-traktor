@@ -70,7 +70,7 @@ Aceptación: desinstalar deja Traktor exactamente como estaba.
 | T0 | Pruebas iniciales de la base construida: motor, veredicto, notaciones, página y generador | S1–S5 | inline | **hecho** | `588b1ec` |
 | T1 | Scaffold del repo y migración de lo construido | S1–S5 | inline | **hecho** | `588b1ec` |
 | T2 | Receptor HTTP local que registra los POST de Traktor y los publica por SSE | S6 | inline | **hecho** | `f801008` |
-| T3 | Instalar el mod QML en TP4 y verificar eventos reales de la biblioteca | S6, S10 | inline | pendiente | — |
+| T3 | Instalar el mod QML en TP4 y verificar eventos reales de la biblioteca | S6, S10 | inline | en curso (backup hecho, dry run ok) | — |
 | T4 | Puente receptor → WebSocket | S6, S9 | inline | pendiente | — |
 | T5 | Conectar la página existente a la fuente en vivo | S6, S7, S8 | inline | pendiente | — |
 | T6 | Orden por BPM contra master clock | S8 | inline | pendiente | — |
@@ -121,6 +121,10 @@ RESULTADO: todo pasa (exit 0)
 > espera, no veo la parte de hacer las pruebas iniciales y no veo que haya quedado lo que ya construimos en algun lado, o lo moviste a la carpeta del proyecto, lo puedes mover ahi
 
 → Dos cambios: (a) se agrega **T0 · Pruebas iniciales** con su evidencia real, y el runner pasa a ser `tests/baseline.py`; (b) los artefactos se **mueven** definitivamente a `~/Projects/mezcla-live` (antes eran copia y quedaba el original en `dj-hibrido/mezcla-armonica`), dejando un puntero en la carpeta de estudio.
+
+**L8 (2026-11-29)** — T3 en curso. Backup completo hecho ANTES de tocar nada, con Traktor cerrado por pedido del usuario. Hallazgo que justifica el orden: al cerrar Traktor, `collection.nml` pasó de 10.950.375 a 9.718.297 bytes (Traktor lo reescribe y compacta al salir), así que una copia con la app abierta habría guardado un estado inconsistente. Biblioteca: 4.737 temas en la colección.
+Verificación de compatibilidad estructural: el `D2.qml` del mod tiene las mismas 187 líneas de código que el `D2.qml` stock de este 4.5.1, más `import "./Api"` y `ApiModule {}`. No reemplaza nada de la versión instalada.
+El instalador del repo no sirve tal cual: detecta `.../Traktor Pro 4/Traktor.app` y acá la app es `Traktor Pro 4.app`. Se escribió `tools/install-traktor-mod.sh`, que detecta la ruta real, baja el mod en el commit `8a5ca2c`, valida con el validador del repo (`checked 7 files, no structural faults`) y verifica la copia con `cmp`. Dry run pasado. La copia necesita sudo (destino root:wheel).
 
 **L7 (2026-11-29)** — T2 implementado y verificado. Stack elegido por el usuario tras la comparación: Python stdlib (sin dependencias) y SSE en vez de WebSocket, porque el flujo es de una sola dirección y así la página sigue siendo un archivo sin dependencias. Latencia medida p99 = 16 µs, muy por debajo del umbral de 5 ms fijado como criterio. Commit `f801008`.
 
