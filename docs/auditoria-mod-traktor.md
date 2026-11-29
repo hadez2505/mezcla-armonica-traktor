@@ -63,10 +63,12 @@ verificable.
 operación no es la copia sino el `rm -rf` de la desinstalación. Mitigación: el instalador
 calcula la ruta y la valida contra el patrón `*/qml/CSI/D2` antes de sugerir nada.
 
-**Bajo — CORS.** El receptor no manda `Access-Control-Allow-Origin`, así que una página web
-abierta en el navegador no puede leer `/stats` ni `/events`. Sí podría hacer un POST simple
-e inyectar eventos falsos. Impacto: datos falsos en el registro, nada más. Pendiente para T4:
-validar `Origin` o exigir token.
+**Resuelto en T5 — CORS con lista blanca.** La página necesita leer el stream desde `file://`,
+así que el receptor ya manda `Access-Control-Allow-Origin`, pero sólo cuando el origen es
+`null` (archivo local) o `localhost`/`127.0.0.1` con cualquier puerto. Cualquier otro origen
+recibe **403** y su POST **no se registra**, con lo que también queda cerrada la inyección de
+eventos falsos. Hay cuatro pruebas dedicadas (origen local aceptado, externos rechazados,
+POST externo no registrado, POST sin Origin —Traktor— aceptado).
 
 **Info — nuestro repo no versiona contenido de NI ni secretos.** `.cache/`, `events.jsonl`,
 `collection.nml` y `Traktor Settings.tsi` quedan fuera de git; el historial no contiene

@@ -53,6 +53,20 @@
               padding:6px 9px;width:92px;font:inherit}
   .calc output{color:var(--ink);font-weight:700}
   footer{margin-top:26px;color:var(--mut);font-size:12px;border-top:1px solid var(--rule);padding-top:12px}
+  .live{display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:var(--panel);
+         border:1px solid var(--rule);border-radius:12px;padding:11px 16px;margin-bottom:18px;font-size:13px}
+  .live .dot{width:9px;height:9px;border-radius:50%;background:#E0453E;flex:none}
+  .live.on .dot{background:var(--t1)}
+  .live b{font-weight:700}
+  .live .deck{border:1px solid var(--rule);border-radius:8px;padding:4px 10px;color:var(--mut)}
+  .live .deck.loaded{color:var(--ink);border-color:#3A3A40}
+  .live .deck.sig{border-color:var(--lime);color:var(--ink)}
+  .live .deck .k{color:var(--lime);font-weight:700}
+  .live button{background:transparent;border:1px solid var(--rule);border-radius:8px;color:var(--mut);
+               padding:5px 11px;font:inherit;font-size:12.5px;cursor:pointer}
+  .live button[aria-pressed="true"]{background:var(--lime);color:#0B0B0C;font-weight:700;border-color:var(--lime)}
+  .live .rel{margin-left:auto;color:var(--mut)}
+  .live .rel b{color:var(--ink)}
   kbd{background:#1D1D20;border:1px solid var(--rule);border-radius:5px;padding:1px 5px;font-size:11px}
 </style>
 </head>
@@ -72,6 +86,15 @@
       </div>
     </div>
   </header>
+
+  <div class="live" id="livebar">
+    <span class="dot"></span>
+    <b id="livestate">sin conexión al receptor</b>
+    <span class="deck" id="deckA">deck A —</span>
+    <span class="deck" id="deckB">deck B —</span>
+    <button id="follow" aria-pressed="true">seguir en vivo</button>
+    <span class="rel" id="otherrel"></span>
+  </div>
 
   <div class="grid">
     <div>
@@ -133,8 +156,63 @@ function tier(shared, semi){
 function openKey(n,l){ const k = ((n - 7 - 1) % 12 + 12) % 12 + 1; return k + (l==='A'?'m':'d'); }
 function musical(n,l){ return l==='A' ? NMN[n] : NMJ[n]; }
 
+/* ---------- en vivo: lógica pura (sin DOM, testeable) ---------- */
+const REL_URL = 'http://127.0.0.1:8080';
+
+// "10A" / "10a" / " 4A " -> {n,l}
+function parseCamelot(text){
+  const m = String(text||'').trim().toUpperCase().match(/^(\d{1,2})\s*([AB])$/);
+  if (!m) return null;
+  const n = +m[1];
+  return n >= 1 && n <= 12 ? {n, l:m[2]} : null;
+}
+
+// Open Key -> Camelot: número + 7 (mód 12), m->A, d->B. "9m" -> 4A, "1d" -> 8B
+function openKeyToCamelot(text){
+  const m = String(text||'').trim().match(/^(\d{1,2})\s*([md])$/i);
+  if (!m) return null;
+  const ok = +m[1];
+  if (ok < 1 || ok > 12) return null;
+  return {n: ((ok - 1 + 7) % 12) + 1, l: m[2].toLowerCase() === 'm' ? 'A' : 'B'};
+}
+
+// Del payload del mod: keyText (Camelot) manda; si no, key (Open Key); si no, el comentario.
+function camelotFromEvent(body){
+  if (!body) return null;
+  const a = parseCamelot(body.keyText);
+  if (a) return {...a, from:'keyText'};
+  const b = openKeyToCamelot(body.key);
+  if (b) return {...b, from:'openKey'};
+  const c = String(body.comment||'').match(/(\d{1,2})\s*([AB])\b/i);
+  if (c) return {n:+c[1], l:c[2].toUpperCase(), from:'comment'};
+  return null;
+}
+
+// El BPM puede venir al doble o a la mitad de cómo se pincha (198 vs 99).
+// Se pliega a la ventana donde se pincha de verdad: 70–180. Un 198 es un 99,
+// un 65 es un 130, y un 168 se queda en 168.
+const TEMPO_MIN = 70, TEMPO_MAX = 180;
+function normalizeBpm(bpm){
+  let raw = Number(bpm) || 0;
+  if (!raw) return {raw:0, base:0, alt:0};
+  let base = raw;
+  while (base > TEMPO_MAX) base /= 2;
+  while (base < TEMPO_MIN)  base *= 2;
+  return {raw, base, alt: base === raw ? raw*2 : raw};
+}
+
+// Distancia de tempo entre dos temas, tolerando el doble/la mitad. 0 = iguales.
+function tempoGap(a, b){
+  if (!a || !b) return null;
+  const cands = [b, b/2, b*2];
+  let best = Infinity;
+  for (const c of cands) best = Math.min(best, Math.abs(c/a - 1));
+  return best;
+}
+
 /* ---------- estado ---------- */
 let state = { ref:{n:8,l:'A'}, notation:'camelot', sel:null };
+const LIVE = { on:false, follow:true, sig:null, decks:{A:null,B:null}, es:null, masterBpm:null };
 
 /* ---------- rueda ---------- */
 const CX=400, CY=400, R_OUT=372, R_B=290, R_A=208, R_IN=142;
@@ -186,6 +264,7 @@ function drawWheel(){
     g.addEventListener('click', ()=>{
       const n = +g.dataset.n, l = g.dataset.l;
       state.ref = {n,l};
+      LIVE.follow = false;          // tocar la rueda pasa a manual
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
       render();
     });
@@ -270,7 +349,83 @@ function render(){
   const c = code(state.ref.n, state.ref.l);
   document.getElementById('h1ref').textContent = c;
   document.getElementById('mref').textContent = c;
-  drawWheel(); renderTiers(); renderSteps(); renderCalc();
+  drawWheel(); renderTiers(); renderSteps(); renderCalc(); liveRender();
+}
+
+/* ---------- en vivo: render y conexión ---------- */
+function deckLabel(d){
+  const x = LIVE.decks[d];
+  if (!x) return `deck ${d} —`;
+  const k = x.key ? `${x.key.n}${x.key.l}` : '—';
+  const b = x.bpm ? Math.round(x.bpm.base) : '';
+  return `deck ${d} · ${x.title || 'sin título'} · ${k}` + (b ? ` · ${b} bpm` : '');
+}
+function relationshipTo(a, b){
+  const RA = scale(a.n, a.l);
+  const shared = [...scale(b.n, b.l)].filter(x => RA.has(x)).length;
+  const semi = signed(tonic(b.n, b.l) - tonic(a.n, a.l));
+  const t = tier(shared, semi);
+  return {shared, semi, tier:t, name: TIERS[t-1].name.toLowerCase()};
+}
+function liveRender(){
+  const bar = document.getElementById('livebar');
+  if (!bar) return;
+  bar.classList.toggle('on', LIVE.on);
+  document.getElementById('livestate').textContent = LIVE.on
+    ? (LIVE.follow ? `en vivo · siguiendo deck ${LIVE.sig || '—'}` : 'en vivo · manual')
+    : 'sin conexión al receptor';
+  for (const d of ['A','B']){
+    const el = document.getElementById('deck' + d);
+    el.textContent = deckLabel(d);
+    el.classList.toggle('loaded', !!LIVE.decks[d]);
+    el.classList.toggle('sig', LIVE.on && LIVE.follow && LIVE.sig === d);
+  }
+  document.getElementById('follow').setAttribute('aria-pressed', String(LIVE.follow));
+  const other = LIVE.sig === 'A' ? 'B' : 'A';
+  const o = LIVE.decks[other];
+  const rel = document.getElementById('otherrel');
+  if (o && o.key){
+    const r = relationshipTo(state.ref, o.key);
+    rel.innerHTML = `contra ${code(state.ref.n, state.ref.l)} · deck ${other} ${o.key.n}${o.key.l} → <b>${r.name}</b> · ${r.shared}/7 · ${r.semi>0?'+':''}${r.semi} st`;
+  } else {
+    rel.textContent = '';
+  }
+}
+function liveEvent(ev){
+  const parts = (ev.path || '').split('/').filter(Boolean);
+  const kind = parts[0], deck = parts[1];
+  if (kind === 'updateMasterClock'){
+    const m = Number(body.bpm) || 0;
+    if (m >= 60 && m <= 200) LIVE.masterBpm = m;
+    return;
+  }
+  if (kind !== 'deckLoaded' && kind !== 'updateDeck') return;
+  if (deck !== 'A' && deck !== 'B') return;
+  const body = ev.body || {};
+  const cur = LIVE.decks[deck] || {};
+  const fromText = camelotFromEvent(body);
+  // resultingKey es la tonalidad que suena: manda cuando el tempo se movió
+  const rk = parseCamelot(body.resultingKey) || openKeyToCamelot(body.resultingKey);
+  LIVE.decks[deck] = {
+    title: body.title || cur.title || '',
+    key: rk || fromText || cur.key || null,
+    bpm: body.bpm ? normalizeBpm(body.bpm, LIVE.masterBpm) : (cur.bpm || null),
+    lock: 'isKeyLockOn' in body ? body.isKeyLockOn : cur.lock
+  };
+  if (kind === 'deckLoaded') LIVE.sig = deck;
+  if (LIVE.follow && LIVE.sig === deck && LIVE.decks[deck].key){
+    state.ref = {...LIVE.decks[deck].key};
+  }
+  render();
+}
+function liveConnect(){
+  if (LIVE.es){ LIVE.es.close(); LIVE.es = null; }
+  if (typeof EventSource === 'undefined'){ liveRender(); return; }
+  const es = new EventSource(REL_URL + '/events');
+  LIVE.es = es;
+  es.onopen  = () => { LIVE.on = true;  liveRender(); };
+  es.onerror = () => { LIVE.on = false; liveRender(); };   // EventSource reintenta solo
+  es.onmessage = m => { try { liveEvent(JSON.parse(m.data)); } catch(e){} };
 }
 
 /* ---------- controles ---------- */
@@ -281,6 +436,12 @@ document.querySelectorAll('#nota button').forEach(b=>{
     state.notation = b.dataset.n;
     render();
   });
+});
+document.getElementById('follow').addEventListener('click', ()=>{
+  LIVE.follow = !LIVE.follow;
+  const d = LIVE.sig && LIVE.decks[LIVE.sig];
+  if (LIVE.follow && d && d.key) state.ref = {...d.key};
+  render();
 });
 document.getElementById('bpm1').addEventListener('input', renderCalc);
 document.getElementById('bpm2').addEventListener('input', renderCalc);
@@ -295,6 +456,7 @@ document.addEventListener('keydown', e=>{
 });
 
 render();
+liveConnect();
 </script>
 </body>
 </html>

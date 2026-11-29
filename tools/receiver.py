@@ -21,6 +21,7 @@ import collections
 import json
 import os
 import queue
+import re
 import sys
 import threading
 import time
@@ -31,6 +32,17 @@ MAX_CLIENTS = 2               # suscriptores SSE simultáneos
 CLIENT_QUEUE = 100            # eventos en cola por cliente antes de descartarlo
 RING = 500                    # eventos que quedan en memoria para /stats y /recent
 HEARTBEAT = 15.0              # segundos entre comentarios SSE
+
+# Orígenes que pueden leer el stream: la página abierta desde file:// (Origin "null")
+# y cualquier servidor local. Un sitio web cualquiera queda afuera.
+LOCAL_ORIGIN = re.compile(r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$")
+
+
+def origin_allowed(origin):
+    """Traktor y curl no mandan Origin. Un navegador manda uno: se permite sólo local."""
+    if not origin:
+        return True
+    return origin == "null" or bool(LOCAL_ORIGIN.match(origin))
 
 
 class Store:
@@ -173,6 +185,7 @@ class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     store: Store                   # se inyecta al crear el servidor
     quiet = False
+    cors_origin = None             # se rellena por request si el origen es válido
 
     def log_message(self, format, *args):   # silencia el log por defecto
         if not self.quiet:
@@ -185,6 +198,18 @@ class Handler(BaseHTTPRequestHandler):
             n = int(self.headers.get("Content-Length") or 0)
         except ValueError:
             n = 0
+        origin = self.headers.get("Origin")
+        if not origin_allowed(origin):
+            # un POST cross-origin inyectaría eventos falsos: se descarta y no se registra
+            self.store.error()
+            left = min(n, MAX_BODY * 10)
+            while left > 0:
+                chunk = self.rfile.read(min(65536, left))
+                if not chunk:
+                    break
+                left -= len(chunk)
+            self._send(403, b"origin not allowed")
+            return
         if n > MAX_BODY:
             # drenar antes de responder: si cerramos con el cuerpo a medio enviar,
             # el cliente ve un broken pipe en vez del 413
@@ -216,7 +241,27 @@ class Handler(BaseHTTPRequestHandler):
         self._send(204)
 
     # ---------- GET ----------
+    def do_OPTIONS(self):
+        origin = self.headers.get("Origin")
+        if not origin_allowed(origin):
+            self._send(403, b"origin not allowed")
+            return
+        self.cors_origin = origin
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", origin or "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Max-Age", "600")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def do_GET(self):
+        origin = self.headers.get("Origin")
+        if not origin_allowed(origin):
+            self.store.error()
+            self._send(403, b"origin not allowed")
+            return
+        self.cors_origin = origin
         path = self.path.split("?")[0]
         if path == "/health":
             self._send(200, b"ok")
@@ -239,6 +284,9 @@ class Handler(BaseHTTPRequestHandler):
         try:
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+            if self.cors_origin:
+                self.send_header("Access-Control-Allow-Origin", self.cors_origin)
+                self.send_header("Vary", "Origin")
             self.send_header("Cache-Control", "no-store")
             self.send_header("Connection", "keep-alive")
             self.end_headers()
@@ -264,6 +312,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def _send(self, code, body=b""):
         self.send_response(code)
+        if self.cors_origin:
+            self.send_header("Access-Control-Allow-Origin", self.cors_origin)
+            self.send_header("Vary", "Origin")
         if body:
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))

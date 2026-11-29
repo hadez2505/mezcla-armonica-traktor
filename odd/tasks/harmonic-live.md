@@ -71,10 +71,29 @@ Aceptación: desinstalar deja Traktor exactamente como estaba.
 | T1 | Scaffold del repo y migración de lo construido | S1–S5 | inline | **hecho** | `588b1ec` |
 | T2 | Receptor HTTP local que registra los POST de Traktor y los publica por SSE | S6 | inline | **hecho** | `f801008` |
 | T3 | Instalar el mod QML en TP4 y verificar eventos reales de la biblioteca | S6, S10 | inline | **hecho** | `4b80b9b` + instalación del 2026-11-29 18:02 |
-| T4 | Puente receptor → WebSocket | S6, S9 | inline | pendiente | — |
-| T5 | Conectar la página existente a la fuente en vivo | S6, S7, S8 | inline | pendiente | — |
+| T4 | Puente receptor → página (SSE con CORS local) | S6, S9 | inline | **hecho** | ver T5 |
+| T5 | Conectar la página existente a la fuente en vivo | S6, S7, S8 | inline | **hecho** | pendiente de commit |
 | T6 | Orden por BPM contra master clock | S8 | inline | pendiente | — |
 | T7 | Empaquetado para bolo y desinstalador | S9, S10 | inline | pendiente | — |
+
+**Evidencia de T5** — la página abre `http://127.0.0.1:8080/events` con `EventSource` y sigue el deck cargado. Verificado en navegador real con eventos POSTeados al receptor:
+
+```
+barra         en vivo · siguiendo deck B
+deck A        Sugar Mama… · 10A · 168 bpm
+deck B        Give Me Everything · 5A · 129 bpm
+referencia    5A   (la tomó del evento, sin tocar nada)
+relación      contra 5A · deck A 10A → no conviene · 2/7 · -1 st
+clic en rueda en vivo · manual, referencia 4A   (el clic manda)
+```
+
+Decisiones tomadas en el camino:
+
+- **CORS con origen controlado.** La página se abre desde `file://` (Origin `null`), así que sin cabecera CORS no podía leer el stream. Se aceptan `null` y `localhost`/`127.0.0.1` con cualquier puerto; cualquier otro origen recibe 403 y sus POST no se registran. Cierra el residual de la auditoría.
+- **Se usa `keyText` (Camelot) y no `key` (Open Key)**, con respaldo en `key`, y último recurso el comentario del archivo. Con el payload real los tres coinciden.
+- **`resultingKey` manda sobre la tonalidad del archivo**, porque es la que suena cuando el tempo movió el tono.
+- **BPM plegado a la ventana 70–180.** Primer intento con umbral fijo en 160 partía un 168 real en 84; se corrigió a plegado por rango. Antídoto: 198 → 99, 168 → 168, 85 → 85.
+- `tempoGap` compara tolerando doble y mitad, para no descartar candidatos por un tema analizado al doble.
 
 **Evidencia de T3** — 731 eventos reales del mod, cero errores, 5,34 eventos/s (updateMixer 74 %, updateDeck 13 %, updateChannel 9 %, updateMasterClock 2,5 %, deckLoaded 1 %). Latencia p50 76 µs · p99 462 µs · un outlier de 5,7 ms en un payload de 263 bytes (scheduling, no tamaño).
 
