@@ -70,11 +70,25 @@ Aceptación: desinstalar deja Traktor exactamente como estaba.
 | T0 | Pruebas iniciales de la base construida: motor, veredicto, notaciones, página y generador | S1–S5 | inline | **hecho** | `588b1ec` |
 | T1 | Scaffold del repo y migración de lo construido | S1–S5 | inline | **hecho** | `588b1ec` |
 | T2 | Receptor HTTP local que registra los POST de Traktor y los publica por SSE | S6 | inline | **hecho** | `f801008` |
-| T3 | Instalar el mod QML en TP4 y verificar eventos reales de la biblioteca | S6, S10 | inline | en curso (backup hecho, dry run ok) | — |
+| T3 | Instalar el mod QML en TP4 y verificar eventos reales de la biblioteca | S6, S10 | inline | **hecho** | `4b80b9b` + instalación del 2026-11-29 18:02 |
 | T4 | Puente receptor → WebSocket | S6, S9 | inline | pendiente | — |
 | T5 | Conectar la página existente a la fuente en vivo | S6, S7, S8 | inline | pendiente | — |
 | T6 | Orden por BPM contra master clock | S8 | inline | pendiente | — |
 | T7 | Empaquetado para bolo y desinstalador | S9, S10 | inline | pendiente | — |
+
+**Evidencia de T3** — 731 eventos reales del mod, cero errores, 5,34 eventos/s (updateMixer 74 %, updateDeck 13 %, updateChannel 9 %, updateMasterClock 2,5 %, deckLoaded 1 %). Latencia p50 76 µs · p99 462 µs · un outlier de 5,7 ms en un payload de 263 bytes (scheduling, no tamaño).
+
+Payload real de `/deckLoaded`, campos que importan:
+
+```
+"title": "Sugar Mama…", "keyText": "10A", "key": "3m", "resultingKey": "3m",
+"bpm": 168.0, "tempo": 1.0, "isKeyLockOn": true, "comment": "10A - 5 - Energy 5 | [Puntuador]…",
+"nextCueName": "Energy 4", "gridOffset": 0.0278, "trackLength": 186.1, "filePath": "/Users/hadez/…"
+```
+
+Tres temas en dos decks confirmaron la notación: 4A→9m, 10A→3m, 5A→10m. Las tres coinciden con la regla Camelot − 7 (mód 12), así que **la matemática del motor queda validada contra el aparato real**. Con Key Lock activo `resultingKey` == `key`, como corresponde.
+
+Hallazgos para T5: el BPM llega como float y con dobles (ANTIDOTO 198,00 = 2 × 99) → hay que normalizar medio/doble antes de comparar tempo; `updateMixer` es el 74 % del tráfico y no se usa (primera palanca si hay que bajar carga); `filePath` llega completo, como anticipó la auditoría.
 
 **Evidencia de T2** — receptor real corriendo en 8099, no solo tests:
 
@@ -121,6 +135,8 @@ RESULTADO: todo pasa (exit 0)
 > espera, no veo la parte de hacer las pruebas iniciales y no veo que haya quedado lo que ya construimos en algun lado, o lo moviste a la carpeta del proyecto, lo puedes mover ahi
 
 → Dos cambios: (a) se agrega **T0 · Pruebas iniciales** con su evidencia real, y el runner pasa a ser `tests/baseline.py`; (b) los artefactos se **mueven** definitivamente a `~/Projects/mezcla-live` (antes eran copia y quedaba el original en `dj-hibrido/mezcla-armonica`), dejando un puntero en la carpeta de estudio.
+
+**L11 (2026-11-29)** — T3 cerrado. Instalación verificada por fuera del script: los 9 archivos copiados son byte a byte iguales al origen, `D2.stock-backup` coincide con nuestro backup externo, y la firma de la app quedó como se predijo ("a sealed resource is missing or invalid") sin impedir que Traktor abra. Primeros eventos reales: 3 temas, 2 decks, tonalidades en Camelot y Open Key coherentes entre sí. Queda pendiente para T5 un ensayo con Key Lock apagado para confirmar que `resultingKey` cambia con el tempo.
 
 **L10 (2026-11-29)** — La primera corrida real del instalador abortó: `node no está en PATH`. El único Node de la máquina es el que trae Hermes, no uno del sistema. En vez de pedirle instalar Node, se reemplazó el validador: `tools/check_qml.py` implementa el mismo chequeo estructural en Python estándar (delimitadores, strings, comentarios, con desambiguación regex/división), con 14 pruebas propias. Verifica el mismo mod con el mismo veredicto (`checked 7 files, no structural faults`) y elimina la ejecución de código de terceros del proceso de instalación.
 
