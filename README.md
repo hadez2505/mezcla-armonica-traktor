@@ -28,6 +28,19 @@ reglas del veredicto, notaciones, el generador y —lo importante— la página 
 cuyo bloque de teoría se ejecuta en Node (`tests/page_engine.mjs`) y se compara
 contra una implementación independiente. Sale con código 0 si todo pasa.
 
+## Receptor de eventos (T2)
+
+    python3 tools/receiver.py --port 8080 --log events.jsonl
+
+Escucha en 127.0.0.1 y acepta lo que publica el mod QML de Traktor:
+`/deckLoaded/<deck>`, `/updateDeck/<deck>`, `/updateMasterClock`, `/updateChannel/<n>`.
+
+    curl -s localhost:8080/stats      # totales, p50/p99 en µs, últimos eventos
+    curl -sN localhost:8080/events    # stream SSE para la página
+    curl -s localhost:8080/health
+
+Sin dependencias: sólo biblioteca estándar de Python 3.
+
 ## Uso
 
 Abrir `src/rueda-interactiva.html` con doble clic. Funciona sin servidor y sin internet.
