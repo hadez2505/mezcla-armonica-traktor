@@ -1,0 +1,118 @@
+# mezcla-live — sugerencias armónicas en vivo desde Traktor
+
+Objetivo: que la rueda Camelot sugiera qué pinchar a continuación usando la tonalidad del deck **cargado** en Traktor Pro 4, sin listas de set ni carga manual.
+Rama: `main` (scaffold) · entrega `ask-on-risk` · runner: `python3 tests/baseline.py` (28 verificaciones, sale con 0 o 1).
+
+---
+
+## Specs
+
+### Ya construido (base del proyecto, no se rediseña)
+
+**S1 · Motor de la rueda — ✅ hecho**
+Desde una tonalidad de referencia calcula, para las 24 casillas: notas compartidas (0–7 sobre las siete notas de la escala), distancia de la tónica en semitonos (−6..+6) y veredicto.
+Implementado en `src/rueda-interactiva.html` (funciones `tonic`, `scale`, `tier`) y en `tools/gen_infografia_v2.py`.
+Criterio de no regresión: 8A→8B = 7/7, 8A→9A = 6/7, 8A→10A = 5/7, 8A→11B = 4/7, 8A→3A = 2/7.
+
+**S2 · Veredicto en cuatro niveles — ✅ hecho**
+Regla exacta ya implementada:
+- **Conviene siempre**: ≥6 notas compartidas.
+- **Conviene con intención**: 5 notas, o 4 con el bajo quieto (distancia 0).
+- **Sólo sin el bajo**: 3 o 4 notas con el bajo lejos.
+- **No conviene**: 2 notas.
+Textos de tarjeta vigentes: "6 de 7 notas o más · el bajo se mueve una quinta o una cuarta", "5 de 7 notas, o 4/7 con el bajo quieto", "3 o 4 de 7, con el bajo yéndose lejos", "2 de 7: choque de todo el material".
+
+**S3 · Infografía por tonalidad — ✅ hecho**
+`python3 tools/gen_infografia_v2.py 4A` genera `mezclas-desde-4a.png` y `.svg` (3000×2125) con la referencia como argumento y los 23 destinos recalculados.
+
+**S4 · Página interactiva — ✅ hecho**
+`src/rueda-interactiva.html`: clic en cualquier casilla, cuatro tarjetas con los destinos, tabla de los 12 pasos, calculadora de Key Lock, selector Camelot / Open Key / Musical, atajos ←→↑↓.
+Comportamiento verificado: 128 → 135 BPM devuelve +5,47 % = +92 cents = +0,92 semitonos; 4B muestra 4A como 7/7.
+
+**S5 · Investigación con fuentes — ✅ hecho**
+`docs/investigacion.md`: círculo de quintas, vocabulario Mixed In Key, energía, banda crítica, precisión de detección (Mixed In Key 77,2 % / Traktor 69,1 % sobre GiantSteps+).
+
+### Por construir
+
+**S6 · Detección en vivo del deck — ⬜**
+El sistema recibe del deck cargado de Traktor Pro 4, como dato: título, artista, tonalidad y BPM. Sin OCR y sin huella de audio.
+Fuente: mod QML (`traktor-api-client`, adaptación TP4), que publica por POST a `http://localhost:8080`:
+`/deckLoaded/<deck>`, `/updateDeck/<deck>`, `/updateMasterClock`, `/updateChannel`.
+Campos relevantes verificados en el código del mod: `content.title`, `content.artist`, `content.musical_key`, `content.legacy_key`, `tempo.base_bpm`, `track.content.file_path`.
+Aceptación: cargar un tema en el deck A y ver llegar el POST con tonalidad y BPM correctos.
+
+**S7 · Sin listas ni carga manual — ⬜**
+Ningún paso manual por tema: la app sabe qué está cargado porque Traktor se lo informa.
+Aceptación: 30 minutos cambiando de tema sin tocar nada más que Traktor.
+
+**S8 · Sugerencia priorizada — ⬜**
+Para la tonalidad del deck cargado, muestra los destinos agrupados por veredicto y, dentro de cada grupo, ordena por cercanía de BPM al master clock.
+Aceptación: con dos candidatos del mismo veredicto, el de BPM más cercano aparece primero.
+
+**S9 · Todo local — ⬜**
+Nada sale a internet. Todo en 127.0.0.1.
+Aceptación: con la red desconectada la app funciona igual.
+
+**S10 · Instalación reversible del mod — ⬜**
+Backup de la carpeta D2 antes de tocar, script de desinstalación, y verificación de que Traktor compiló el mapping (Traktor descarta en silencio un mapping que no compila).
+Aceptación: desinstalar deja Traktor exactamente como estaba.
+
+**Supuestos (marcados como supuestos, a verificar en T3)**
+- La adaptación a TP4 expone los mismos paths de propiedades que la versión de TP3.
+- La tonalidad de la biblioteca de merengue vive en la base de Traktor, no solo en tags externos.
+
+---
+
+## Tasks
+
+| ID | Tarea | Specs | Ruta | Estado | Commit |
+|----|-------|-------|------|--------|--------|
+| T0 | Pruebas iniciales de la base construida: motor, veredicto, notaciones, página y generador | S1–S5 | inline | **hecho** | — (repo sin identidad git) |
+| T1 | Scaffold del repo y migración de lo construido | S1–S5 | inline | **hecho** | — |
+| T2 | Receptor HTTP local que solo registra los POST de Traktor (sin interfaz) | S6 | inline | pendiente | — |
+| T3 | Instalar el mod QML en TP4 y verificar eventos reales de la biblioteca | S6, S10 | inline | pendiente | — |
+| T4 | Puente receptor → WebSocket | S6, S9 | inline | pendiente | — |
+| T5 | Conectar la página existente a la fuente en vivo | S6, S7, S8 | inline | pendiente | — |
+| T6 | Orden por BPM contra master clock | S8 | inline | pendiente | — |
+| T7 | Empaquetado para bolo y desinstalador | S9, S10 | inline | pendiente | — |
+
+Orden deliberado: T0 antes de cualquier cosa nueva, para saber que la base no está rota antes de apoyarse en ella. Después T2 antes que cualquier interfaz, porque no se construye sobre un evento que no se vio: primero se mira qué manda Traktor desde la biblioteca real.
+
+**Evidencia de T0** — `python3 tests/baseline.py`, salida real:
+
+```
+S1 · motor de la rueda desde 8A          ok  23 destinos, 8B=7/7, 9A/7A/9B/7B=6/7, 10A/6A=5/7, 11B=4/7, 3A/2A=2/7
+S2 · reglas del veredicto                ok  reparto {1:5, 2:5, 3:7, 4:6}
+S1b · notaciones                         ok  8A=1m, 8B=1d, 1A=6m, 4B=9d
+Key Lock                                 ok  128->135 = 92 cents · un semitono = 5,95 %
+S4 · página contra referencia            ok  23 destinos idénticos, 0 diferencias
+S3 · generador por tonalidad             ok  8A y 4A generan PNG y SVG
+S5 · investigación y localidad           ok  docs/investigacion.md · la página no hace peticiones de red
+RESULTADO: todo pasa (exit 0)
+```
+
+`tests/page_engine.mjs` extrae el bloque de teoría del HTML publicado y lo ejecuta en Node: no compara contra una copia, compara contra la página que se abre con doble clic.
+
+---
+
+## Log
+
+**L1 (2026-11-29)** — Pedido original, literal:
+> trabajo con pro 4, quiero que empecemos el proyecto con la opcion a, pero utilicemos gentleman para iniciarlo, se que tiene un modo de inicio de proyectos, dime como lo inicio con gentleman
+
+**L2 (2026-11-29)** — Corrección del usuario, literal:
+> me gusta la ubicacion y el nombre de la carpeta pero no veo que en las especificaciones este lo que ya construimos
+
+→ Se agrega la sección "Ya construido" como **S1–S5** numerados, con archivos, criterios de no regresión y comportamiento verificado. Las specs nuevas pasan a S6–S10.
+
+**L4 (2026-11-29)** — Corrección del usuario, literal:
+> espera, no veo la parte de hacer las pruebas iniciales y no veo que haya quedado lo que ya construimos en algun lado, o lo moviste a la carpeta del proyecto, lo puedes mover ahi
+
+→ Dos cambios: (a) se agrega **T0 · Pruebas iniciales** con su evidencia real, y el runner pasa a ser `tests/baseline.py`; (b) los artefactos se **mueven** definitivamente a `~/Projects/mezcla-live` (antes eran copia y quedaba el original en `dj-hibrido/mezcla-armonica`), dejando un puntero en la carpeta de estudio.
+
+**L5 (2026-11-29)** — Verificación de T0 ejecutada: `python3 tests/baseline.py` → 28 comprobaciones, todas ok, exit 0. Se crearon `tests/baseline.py` y `tests/page_engine.mjs`, que corre la teoría del HTML real en Node y la compara contra una implementación independiente en Python.
+
+**L3 (2026-11-29)** — Decisiones de arranque:
+- Ubicación `~/Projects/mezcla-live`, git desde el primer commit.
+- Los artefactos de estudio quedan en `~/Projects/dj-hibrido/mezcla-armonica`; acá se copian como base.
+- `gentle-ai codegraph init` falló: el binario `codegraph` no está en PATH. Se retoma cuando esté instalado; no bloquea.

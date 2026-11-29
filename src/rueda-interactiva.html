@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mezcla armónica — rueda Camelot interactiva</title>
+<style>
+  :root{
+    --bg:#0B0B0C; --panel:#151517; --ink:#F2F2EF; --mut:#8A8A8F; --rule:#2A2A2E;
+    --lime:#D4FF3A; --t1:#7CD44A; --t2:#F0B429; --t3:#F2762E; --t4:#E0453E;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}
+  .wrap{max-width:1500px;margin:0 auto;padding:28px 24px 64px}
+  header{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;justify-content:space-between;
+         border-bottom:1px solid var(--rule);padding-bottom:16px;margin-bottom:22px}
+  h1{font-size:26px;margin:0 0 4px;letter-spacing:-.3px}
+  .sub{color:var(--mut);font-size:14px;margin:0}
+  .ctrl{display:flex;gap:14px;align-items:center;font-size:13px;color:var(--mut);flex-wrap:wrap}
+  .seg{display:flex;border:1px solid var(--rule);border-radius:9px;overflow:hidden}
+  .seg button{background:transparent;border:0;color:var(--mut);padding:7px 12px;font:inherit;
+              font-size:13px;cursor:pointer}
+  .seg button[aria-pressed="true"]{background:var(--lime);color:#0B0B0C;font-weight:700}
+  .grid{display:grid;grid-template-columns:minmax(320px,560px) 1fr;gap:30px;align-items:start}
+  @media (max-width:900px){.grid{grid-template-columns:1fr}}
+  svg#wheel{width:100%;height:auto;display:block;touch-action:manipulation}
+  .wg{cursor:pointer}
+  .wg:hover polygon,.wg:hover path{filter:brightness(1.18)}
+  .wg.on polygon,.wg.on path{stroke:#fff;stroke-width:2.5}
+  .tiers{display:grid;gap:14px}
+  .card{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:14px 16px 12px;
+        border-top-width:5px}
+  .card h2{margin:0 0 2px;font-size:12px;letter-spacing:2px;text-transform:uppercase}
+  .card .why{margin:0 0 10px;color:var(--mut);font-size:12.5px}
+  .chips{display:flex;flex-wrap:wrap;gap:7px}
+  .chip{font-size:12.5px;background:#1D1D20;border:1px solid var(--rule);border-radius:999px;
+        padding:4px 10px;white-space:nowrap;color:#D6D6D0}
+  .chip b{font-weight:700}
+  .chip .m{color:var(--mut);font-weight:400}
+  .empty{color:var(--mut);font-size:12.5px;font-style:italic}
+  .math{margin-top:26px;background:var(--panel);border:1px solid var(--rule);border-radius:12px;
+        padding:16px 18px}
+  .math h3{margin:0 0 4px;font-size:12px;letter-spacing:2px;color:var(--lime);text-transform:uppercase}
+  .math p{color:var(--mut);font-size:12.5px;margin:0 0 12px}
+  table{border-collapse:collapse;width:100%;font-size:12.5px}
+  th{color:var(--mut);font-weight:400;text-align:right;padding:4px 6px}
+  td{padding:4px 6px;text-align:right;border-top:1px solid var(--rule)}
+  td:first-child,th:first-child{text-align:left}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:3px;vertical-align:middle}
+  .calc{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+  .calc input{background:#1D1D20;border:1px solid var(--rule);color:var(--ink);border-radius:8px;
+              padding:6px 9px;width:92px;font:inherit}
+  .calc output{color:var(--ink);font-weight:700}
+  footer{margin-top:26px;color:var(--mut);font-size:12px;border-top:1px solid var(--rule);padding-top:12px}
+  kbd{background:#1D1D20;border:1px solid var(--rule);border-radius:5px;padding:1px 5px;font-size:11px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Qué mezclas convienen desde <span id="h1ref" style="color:var(--lime)">8A</span></h1>
+      <p class="sub">Hacé clic en cualquier casilla de la rueda. Las notas compartidas y la distancia del bajo deciden el veredicto.</p>
+    </div>
+    <div class="ctrl">
+      <span>Notación</span>
+      <div class="seg" id="nota">
+        <button data-n="camelot" aria-pressed="true">Camelot</button>
+        <button data-n="open" aria-pressed="false">Open Key</button>
+        <button data-n="musical" aria-pressed="false">Musical</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div>
+      <svg id="wheel" viewBox="0 0 800 800" role="img" aria-label="Rueda Camelot interactiva"></svg>
+      <p class="sub" style="margin-top:10px;text-align:center">
+        Anillo externo: mayor · interno: menor · un paso = una quinta (7 semitonos)
+      </p>
+    </div>
+
+    <div>
+      <div class="tiers" id="tiers"></div>
+
+      <div class="math">
+        <h3>La matemática desde <span id="mref">8A</span></h3>
+        <p>Cada paso de quinta quita una nota de las 7. En el tritono quedan 2.</p>
+        <table id="stepTable"></table>
+      </div>
+
+      <div class="math">
+        <h3>Key Lock</h3>
+        <p>Sin Key Lock, cambiar el tempo cambia el tono. +5,95 % de tempo = +1 semitono.</p>
+        <div class="calc">
+          <label>BPM origen <input id="bpm1" type="number" value="128" min="40" max="220" step="0.1"></label>
+          <label>BPM destino <input id="bpm2" type="number" value="135" min="40" max="220" step="0.1"></label>
+          <output id="calcOut">—</output>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    Veredicto calculado sobre las 7 notas de cada escala + distancia de la tónica.
+    Vocabulario de movimientos: Mixed In Key · métricas de detección: GiantSteps+ / MIREX.
+    Atajos: <kbd>←</kbd> <kbd>→</kbd> mueven el número, <kbd>↑</kbd> <kbd>↓</kbd> cambian de anillo.
+  </footer>
+</div>
+
+<script>
+/* ---------- teoría ---------- */
+const NAMES = ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+const PC = Object.fromEntries(NAMES.map((n,i)=>[n,i]));
+const MAJ = [0,2,4,5,7,9,11], MIN = [0,2,3,5,7,8,10];
+const NMJ = {1:'Si',2:'Fa♯',3:'Re♭',4:'La♭',5:'Mi♭',6:'Si♭',7:'Fa',8:'Do',9:'Sol',10:'Re',11:'La',12:'Mi'};
+const NMN = {1:'Sol♯m',2:'Re♯m',3:'Si♭m',4:'Fa m',5:'Do m',6:'Sol m',7:'Re m',8:'La m',9:'Mi m',10:'Si m',11:'Fa♯m',12:'Do♯m'};
+const COLOR = {0:'#D4FF3A',1:'#7CD44A',2:'#F0B429',3:'#F2762E',4:'#E0453E'};
+const TXT   = {0:'#0B0B0C',1:'#0B0B0C',2:'#0B0B0C',3:'#0B0B0C',4:'#FFF1EF'};
+
+const tonic = (n,l)=> (((l==='B'?PC['C']:PC['A']) + 7*(n-8)) % 12 + 12) % 12;
+const scale = (n,l)=>{ const t=tonic(n,l); return new Set((l==='B'?MAJ:MIN).map(s=>(t+s)%12)); };
+const signed = d => { d = ((d % 12) + 12) % 12; return d > 6 ? d - 12 : d; };
+function tier(shared, semi){
+  const s = Math.min(Math.abs(semi), 12-Math.abs(semi));
+  if (shared >= 6) return 1;
+  if (shared === 5) return 2;
+  if (shared === 4 && s === 0) return 2;
+  if (shared === 4 || shared === 3) return 3;
+  return 4;
+}
+function openKey(n,l){ const k = ((n - 7 - 1) % 12 + 12) % 12 + 1; return k + (l==='A'?'m':'d'); }
+function musical(n,l){ return l==='A' ? NMN[n] : NMJ[n]; }
+
+/* ---------- estado ---------- */
+let state = { ref:{n:8,l:'A'}, notation:'camelot', sel:null };
+
+/* ---------- rueda ---------- */
+const CX=400, CY=400, R_OUT=372, R_B=290, R_A=208, R_IN=142;
+const pol=(r,deg)=>{ const a=deg*Math.PI/180; return [CX+r*Math.cos(a), CY+r*Math.sin(a)]; };
+function wedgePath(r1,r2,a0,a1){
+  const [x0,y0]=pol(r2,a0), [x1,y1]=pol(r2,a1), [x2,y2]=pol(r1,a1), [x3,y3]=pol(r1,a0);
+  const lg = (a1-a0)>180?1:0;
+  return `M${x0} ${y0} A${r2} ${r2} 0 ${lg} 1 ${x1} ${y1} L${x2} ${y2} A${r1} ${r1} 0 ${lg} 0 ${x3} ${y3} Z`;
+}
+function code(n,l){
+  if (state.notation==='open') return openKey(n,l);
+  if (state.notation==='musical') return musical(n,l);
+  return `${n}${l}`;
+}
+
+function drawWheel(){
+  const {n:rn, l:rl} = state.ref;
+  const RA = scale(rn,rl);
+  const svg = document.getElementById('wheel');
+  const parts = [];
+  for (let n=1; n<=12; n++){
+    const a0 = -90 + (n-1)*30, a1 = a0+30, mid = a0+15;
+    for (const [ring, r1, r2] of [['B',R_B+5,R_OUT],['A',R_A,R_B-5]]){
+      const key = `${n}${ring}`;
+      const isRef = (n===rn && ring===rl);
+      let t = 0, shared = 7, semi = 0;
+      if (!isRef){
+        shared = [...scale(n,ring)].filter(x=>RA.has(x)).length;
+        semi = signed(tonic(n,ring) - tonic(rn,rl));
+        t = tier(shared, semi);
+      }
+      const [tx,ty] = pol((r1+r2)/2, mid);
+      parts.push(`<g class="wg${isRef?' on':''}" data-n="${n}" data-l="${ring}">
+        <title>${code(n,ring)} · ${musical(n,ring)} · ${shared}/7 notas · ${semi>0?'+':''}${semi} st</title>
+        <path d="${wedgePath(r1,r2,a0+0.8,a1-0.8)}" fill="${COLOR[t]}" stroke="#0B0B0C" stroke-width="1.2"/>
+        <text x="${tx}" y="${ty+7}" fill="${TXT[t]}" font-size="${ring==='B'?26:24}" font-weight="700"
+              text-anchor="middle" style="pointer-events:none">${code(n,ring)}</text>
+      </g>`);
+    }
+    const [lx,ly] = pol(R_OUT+30, mid);
+    parts.push(`<text x="${lx}" y="${ly+5}" fill="#8A8A8F" font-size="15" text-anchor="middle">${NMJ[n]}/${NMN[n]}</text>`);
+  }
+  parts.push(`<circle cx="${CX}" cy="${CY}" r="${R_IN}" fill="#151517" stroke="#D4FF3A" stroke-width="2.5"/>`);
+  parts.push(`<text x="${CX}" y="${CY-40}" fill="#8A8A8F" font-size="13" letter-spacing="2" text-anchor="middle">REFERENCIA</text>`);
+  parts.push(`<text x="${CX}" y="${CY+22}" fill="#D4FF3A" font-size="58" font-weight="700" text-anchor="middle">${code(rn,rl)}</text>`);
+  parts.push(`<text x="${CX}" y="${CY+50}" fill="#F2F2EF" font-size="18" text-anchor="middle">${musical(rn,rl)}</text>`);
+  svg.innerHTML = parts.join('');
+  svg.querySelectorAll('.wg').forEach(g=>{
+    g.addEventListener('click', ()=>{
+      const n = +g.dataset.n, l = g.dataset.l;
+      state.ref = {n,l};
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      render();
+    });
+  });
+}
+
+/* ---------- paneles ---------- */
+const TIERS = [
+  {i:1, name:'Conviene siempre', why:'6 de 7 notas o más · el bajo se mueve una quinta o una cuarta',
+   note:'Aguanta 32 compases de solapamiento.'},
+  {i:2, name:'Conviene con intención', why:'5 de 7 notas, o 4/7 con el bajo quieto',
+   note:'Lift o cambio de ánimo: 8 compases o menos.'},
+  {i:3, name:'Sólo sin el bajo', why:'3 o 4 de 7, con el bajo yéndose lejos',
+   note:'Break de batería, corte en frase o graves filtrados.'},
+  {i:4, name:'No conviene', why:'2 de 7: choque de todo el material',
+   note:'Sólo como sorpresa deliberada, sobre percusión o corte seco.'},
+];
+
+function renderTiers(){
+  const {n:rn, l:rl} = state.ref;
+  const RA = scale(rn,rl);
+  const rows = [];
+  for (let n=1; n<=12; n++){
+    for (const l of ['A','B']){
+      if (n===rn && l===rl) continue;
+      const shared = [...scale(n,l)].filter(x=>RA.has(x)).length;
+      const semi = signed(tonic(n,l) - tonic(rn,rl));
+      rows.push({n,l,shared,semi,t:tier(shared,semi)});
+    }
+  }
+  const host = document.getElementById('tiers');
+  host.innerHTML = TIERS.map(T=>{
+    const list = rows.filter(r=>r.t===T.i).sort((a,b)=>b.shared-a.shared || Math.abs(a.semi)-Math.abs(b.semi));
+    const chips = list.length ? list.map(r=>{
+      const sd = r.semi===0 ? 'mismo bajo' : `${r.semi>0?'+':''}${r.semi} st`;
+      return `<span class="chip"><b>${code(r.n,r.l)}</b> ${musical(r.n,r.l)}
+        <span class="m">· ${r.shared}/7 · ${sd}</span></span>`;
+    }).join('') : '<span class="empty">ninguno</span>';
+    return `<div class="card" style="border-top-color:${COLOR[T.i]}">
+      <h2 style="color:${COLOR[T.i]}">${T.name}</h2>
+      <p class="why">${T.why}</p>
+      <div class="chips">${chips}</div>
+      <p class="why" style="margin:10px 0 0">${T.note}</p>
+    </div>`;
+  }).join('');
+}
+
+function renderSteps(){
+  const {n:rn, l:rl} = state.ref;
+  const RA = scale(rn,rl);
+  const head = ['paso','notas','destinos'].map((h,i)=>`<th>${h}</th>`).join('');
+  let html = `<tr>${head}</tr>`;
+  for (let k=0; k<12; k++){
+    const n = ((rn + k - 1) % 12) + 1;
+    const sA = [...scale(n,'A')].filter(x=>RA.has(x)).length;
+    const sB = [...scale(n,'B')].filter(x=>RA.has(x)).length;
+    const tA = k===0 ? 0 : tier(sA, signed(tonic(n,'A')-tonic(rn,rl)));
+    const tB = k===0 ? 0 : tier(sB, signed(tonic(n,'B')-tonic(rn,rl)));
+    const dots = n => `<span class="dot" style="background:${COLOR[n.t]}"></span>`;
+    html += `<tr>
+      <td>${k===0?'0':(k<=11?'+'+k:'')}</td>
+      <td><b>${sA}</b>${dots({t:tA})}</td>
+      <td>${code(n,'A')} <span style="color:var(--mut)">${NMJ[n] ? '' : ''}</span>
+          · ${code(n,'B')}${dots({t:tB})}</td>
+    </tr>`;
+  }
+  document.getElementById('stepTable').innerHTML = html;
+}
+
+function renderCalc(){
+  const a = parseFloat(document.getElementById('bpm1').value);
+  const b = parseFloat(document.getElementById('bpm2').value);
+  const out = document.getElementById('calcOut');
+  if (!a || !b){ out.textContent = '—'; return; }
+  const ratio = b/a, cents = 1200*Math.log2(ratio), pct = (ratio-1)*100;
+  const st = cents/100;
+  out.innerHTML = `${pct>0?'+':''}${pct.toFixed(2)} % → ${cents>0?'+':''}${cents.toFixed(0)} cents
+    = ${(Math.abs(st)>=0.05?(st>0?'+':'')+st.toFixed(2):'0')} semitonos`;
+}
+
+function render(){
+  const c = code(state.ref.n, state.ref.l);
+  document.getElementById('h1ref').textContent = c;
+  document.getElementById('mref').textContent = c;
+  drawWheel(); renderTiers(); renderSteps(); renderCalc();
+}
+
+/* ---------- controles ---------- */
+document.querySelectorAll('#nota button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('#nota button').forEach(x=>x.setAttribute('aria-pressed','false'));
+    b.setAttribute('aria-pressed','true');
+    state.notation = b.dataset.n;
+    render();
+  });
+});
+document.getElementById('bpm1').addEventListener('input', renderCalc);
+document.getElementById('bpm2').addEventListener('input', renderCalc);
+document.addEventListener('keydown', e=>{
+  const {n,l} = state.ref;
+  if (e.key==='ArrowRight') state.ref = {n: n===12?1:n+1, l};
+  else if (e.key==='ArrowLeft') state.ref = {n: n===1?12:n-1, l};
+  else if (e.key==='ArrowUp') state.ref = {n, l:'B'};
+  else if (e.key==='ArrowDown') state.ref = {n, l:'A'};
+  else return;
+  e.preventDefault(); render();
+});
+
+render();
+</script>
+</body>
+</html>
