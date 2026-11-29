@@ -33,7 +33,7 @@ LICENSE, Api/LICENSE      MIT, Erik Minekus
 | Endpoint de red | uno solo: `http://localhost:8080` (hardcodeado en ApiClient.js) |
 | XHR | asíncrono (`open(..., true)`) |
 | Hook de ciclo de vida en package.json | **ninguno** (sólo start/build/test) |
-| Lo que ejecuta el instalador | `node scripts/check-qml-mod.mjs`: importa sólo `node:fs/promises` (readdir, readFile, stat), `node:path`, `node:url`. Sin red, sin procesos, sin escrituras. |
+| Lo que ejecuta el instalador | **nada de terceros**: se reemplazó el validador en Node del repo por `tools/check_qml.py` (Python estándar, 14 pruebas propias). El validador original se leyó y se auditó antes de descartarlo: sólo leía archivos. |
 | Licencia | mod MIT (Erik Minekus); repo BSD-3-Clause desde el commit auditado |
 
 ## Hallazgos
@@ -42,9 +42,11 @@ LICENSE, Api/LICENSE      MIT, Erik Minekus
 motor QML de Traktor y las manda por POST a un puerto local. El `D2.qml` instalado es el
 stock de esta versión (187 líneas de código idénticas) más `import "./Api"` y `ApiModule {}`.
 
-**Bajo — el validador corre como usuario, no como root.** Es código de terceros ejecutado
-por el instalador, así que se auditó: sólo lee archivos. Queda registrado su sha256 en el log
-de instalación.
+**Resuelto — se eliminó la ejecución de código de terceros.** El validador del repo corría
+con `node` sobre esta máquina; además Node no estaba en PATH, así que el instalador abortaba.
+Se reescribió el chequeo estructural en `tools/check_qml.py` (Python estándar, mismas reglas,
+14 pruebas) y el instalador ya no ejecuta JS de terceros. El validador original se auditó
+igual: sólo leía archivos.
 
 **Medio — el payload incluye la ruta completa del archivo.** `/deckLoaded` manda
 `file_path`, o sea el árbol de carpetas donde vive la música. Cualquier proceso local que

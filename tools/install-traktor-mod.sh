@@ -76,9 +76,10 @@ CHECKER="$CACHE/scripts/check-qml-mod.mjs"
 [ -f "$CHECKER" ] || die "falta el validador scripts/check-qml-mod.mjs"
 
 # ---------- 3. validación del QML ----------
-command -v node >/dev/null || die "node no está en PATH (lo necesita el validador)"
+# Validador propio en Python: mismo chequeo estructural, sin Node y sin ejecutar
+# el validador del repo (código de terceros) en esta máquina.
 echo "validando el mod ..."
-if ! node "$CHECKER" "$MOD_DIR"; then
+if ! python3 "$ROOT/tools/check_qml.py" "$MOD_DIR"; then
   die "el validador rechazó el mod: no se copia nada"
 fi
 
@@ -116,8 +117,8 @@ STAMP=$(date +%Y%m%d-%H%M%S)
   echo "-- archivos instalados (sha256):"
   (cd "$TARGET" && find . -type f -print0 | xargs -0 shasum -a 256 | sort -k2)
   echo
-  echo "-- validador ejecutado (sha256):"
-  shasum -a 256 "$CHECKER" | sed 's/^/  /'
+  echo "-- validador usado: tools/check_qml.py (sha256):"
+  shasum -a 256 "$ROOT/tools/check_qml.py" | sed 's/^/  /'
   echo
   echo "-- firma después del cambio:"
   APP="${CSI%/Contents/Resources/qml/CSI}"
