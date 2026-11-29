@@ -3,3 +3,7 @@
 !docs/*.png
 # Local AI runtime state
 .atl/
+# checkout temporal del mod QML (se baja en cada instalación)
+.cache/
+# eventos capturados por el receptor
+events.jsonl

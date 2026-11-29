@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+# Instala el mod QML de Traktor Pro 4 (T3) de forma verificable.
+#
+# Por qué no se corre el install.sh del repo tal cual:
+#   · detecta la app como ".../Traktor Pro 4/Traktor.app" y en esta máquina es
+#     ".../Traktor Pro 4/Traktor Pro 4.app" → aborta con "Traktor Pro was not found"
+#   · el backup que hace queda dentro del bundle; el nuestro está afuera y con hashes
+#
+# Qué hace este script:
+#   1. exige Traktor cerrado y un backup previo
+#   2. baja el mod en un commit fijo (reproducible) a .cache/
+#   3. valida el QML con el validador del repo (Traktor descarta en silencio lo que no compila)
+#   4. copia con sudo, verifica archivo por archivo con cmp
+#   5. registra hashes y el estado de la firma después del cambio
+#
+# Uso:  bash tools/install-traktor-mod.sh --dry-run     (no toca nada)
+#       bash tools/install-traktor-mod.sh               (pide sudo)
+set -euo pipefail
+
+MOD_REPO="https://github.com/abuzucom/1a2n-track-id"
+MOD_SHA="8a5ca2c2c792b222aee44c9d72fef8280a61fb39"
+DRY=0
+[ "${1:-}" = "--dry-run" ] && DRY=1
+
+cd "$(dirname "$0")/.." || exit 2
+ROOT="$PWD"
+CACHE="$ROOT/.cache/traktor-mod-src"
+LOG_DIR="$ROOT/odd/backups"
+mkdir -p "$CACHE" "$LOG_DIR"
+
+die() { echo "ABORTA: $*" >&2; exit 1; }
+
+# ---------- 1. precondiciones ----------
+if pgrep -f "Traktor Pro 4.app/Contents/MacOS/Traktor Pro 4" >/dev/null 2>&1; then
+  die "Traktor está corriendo. Cerralo y volvé a intentar."
+fi
+
+BK=$(ls -d "$HOME"/Backups/mezcla-live/T3-* 2>/dev/null | tail -1)
+[ -n "$BK" ] && [ -d "$BK/qml-CSI/D2" ] || die "no encuentro el backup de T3 en ~/Backups/mezcla-live/"
+echo "backup de referencia: $BK"
+
+CSI=""
+for cand in \
+  "/Applications/Native Instruments/Traktor Pro 4/Traktor Pro 4.app/Contents/Resources/qml/CSI" \
+  "/Applications/Native Instruments/Traktor Pro 4/Traktor.app/Contents/Resources/qml/CSI" ; do
+  [ -d "$cand" ] && CSI="$cand" && break
+done
+[ -n "$CSI" ] || die "no encuentro la carpeta qml/CSI de Traktor"
+TARGET="$CSI/D2"
+[ -d "$TARGET" ] || die "no existe $TARGET"
+echo "destino: $TARGET"
+
+# ---------- 2. código del mod, en un commit fijo ----------
+if [ ! -d "$CACHE/.git" ]; then
+  echo "clonando el mod en $MOD_SHA ..."
+  git clone -q "$MOD_REPO" "$CACHE"
+fi
+git -C "$CACHE" fetch -q origin
+git -C "$CACHE" checkout -q "$MOD_SHA" || die "no pude poner el repo en $MOD_SHA"
+MOD_DIR="$CACHE/traktor-mod/D2"
+CHECKER="$CACHE/scripts/check-qml-mod.mjs"
+[ -d "$MOD_DIR" ] || die "el repo no tiene traktor-mod/D2"
+[ -f "$CHECKER" ] || die "falta el validador scripts/check-qml-mod.mjs"
+
+# ---------- 3. validación del QML ----------
+command -v node >/dev/null || die "node no está en PATH (lo necesita el validador)"
+echo "validando el mod ..."
+if ! node "$CHECKER" "$MOD_DIR"; then
+  die "el validador rechazó el mod: no se copia nada"
+fi
+
+# ---------- 4. copia ----------
+if [ "$DRY" = "1" ]; then
+  echo "--- DRY RUN: no se copia nada ---"
+  echo "archivos que se copiarían a $TARGET:"
+  (cd "$MOD_DIR" && find . -type f | sort | sed 's/^/  /')
+  echo "hace falta sudo porque el destino es: $(stat -f '%Su:%Sg %Sp' "$TARGET")"
+  exit 0
+fi
+
+if [ ! -d "$TARGET.stock-backup" ]; then
+  sudo cp -R "$TARGET" "$TARGET.stock-backup"
+  echo "backup dentro del bundle: $TARGET.stock-backup (lo usa el uninstall del repo)"
+fi
+sudo cp -R "$MOD_DIR/." "$TARGET/"
+
+# ---------- 5. verificación ----------
+fail=0
+while IFS= read -r f; do
+  rel="${f#"$MOD_DIR/"}"
+  if ! cmp -s "$f" "$TARGET/$rel"; then
+    echo "  DISTINTO: $rel"; fail=1
+  fi
+done < <(find "$MOD_DIR" -type f)
+[ "$fail" -eq 0 ] || die "la copia no quedó igual al origen: restaurá con tu backup"
+
+STAMP=$(date +%Y%m%d-%H%M%S)
+{
+  echo "Instalación del mod QML — $STAMP"
+  echo "commit: $MOD_SHA"
+  echo "destino: $TARGET"
+  echo
+  echo "-- archivos instalados (sha256):"
+  (cd "$TARGET" && find . -type f -print0 | xargs -0 shasum -a 256 | sort -k2)
+  echo
+  echo "-- firma después del cambio:"
+  APP="${CSI%/Contents/Resources/qml/CSI}"
+  codesign --verify --strict "$APP" 2>&1 || true
+  codesign -dv --verbose=2 "$APP" 2>&1 | grep -E 'Identifier|Authority|flags' || true
+} > "$LOG_DIR/t3-post-install-$STAMP.txt"
+
+echo
+echo "listo. registro: odd/backups/t3-post-install-$STAMP.txt"
+echo
+echo "Ahora:"
+echo "  1. abrí Traktor Pro 4"
+echo "  2. Preferences > Controller Manager > Add... > Traktor > Kontrol D2"
+echo "  3. en otra terminal: python3 tools/receiver.py --port 8080"
+echo "  4. cargá un tema y mirá: curl -s localhost:8080/stats"
+echo
+echo "desinstalar: sudo rm -rf '$TARGET' && sudo cp -R '$TARGET.stock-backup' '$TARGET'"
