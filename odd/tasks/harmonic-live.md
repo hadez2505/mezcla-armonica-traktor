@@ -67,8 +67,8 @@ Aceptación: desinstalar deja Traktor exactamente como estaba.
 
 | ID | Tarea | Specs | Ruta | Estado | Commit |
 |----|-------|-------|------|--------|--------|
-| T0 | Pruebas iniciales de la base construida: motor, veredicto, notaciones, página y generador | S1–S5 | inline | **hecho** | — (repo sin identidad git) |
-| T1 | Scaffold del repo y migración de lo construido | S1–S5 | inline | **hecho** | — |
+| T0 | Pruebas iniciales de la base construida: motor, veredicto, notaciones, página y generador | S1–S5 | inline | **hecho** | `588b1ec` |
+| T1 | Scaffold del repo y migración de lo construido | S1–S5 | inline | **hecho** | `588b1ec` |
 | T2 | Receptor HTTP local que solo registra los POST de Traktor (sin interfaz) | S6 | inline | pendiente | — |
 | T3 | Instalar el mod QML en TP4 y verificar eventos reales de la biblioteca | S6, S10 | inline | pendiente | — |
 | T4 | Puente receptor → WebSocket | S6, S9 | inline | pendiente | — |
@@ -109,6 +109,10 @@ RESULTADO: todo pasa (exit 0)
 > espera, no veo la parte de hacer las pruebas iniciales y no veo que haya quedado lo que ya construimos en algun lado, o lo moviste a la carpeta del proyecto, lo puedes mover ahi
 
 → Dos cambios: (a) se agrega **T0 · Pruebas iniciales** con su evidencia real, y el runner pasa a ser `tests/baseline.py`; (b) los artefactos se **mueven** definitivamente a `~/Projects/mezcla-live` (antes eran copia y quedaba el original en `dj-hibrido/mezcla-armonica`), dejando un puntero en la carpeta de estudio.
+
+**L6 (2026-11-29)** — Identidad de git y primeros commits. El usuario dio: nombre `hadez`, correo `hadez@users.noreply.github.com`. Se configuró **solo en este repo** (`git config user.name/user.email`), no globalmente, para no tocar el resto de la máquina; promoverlo a global es una línea cuando haga falta.
+- `588b1ec` — scaffold: 19 archivos, 2.796 líneas (página, generadores, investigación, imágenes, specs, pruebas).
+- `e74d651` — corrección encontrada al commitear: el generador escribía las imágenes junto al script, así que las corridas de prueba dejaban `.svg` sueltos en `tools/` y `baseline.py` validaba una copia vieja de `docs/` (falso positivo). Ahora escribe en `docs/` y la prueba exige archivo recién generado y `tools/` limpio.
 
 **L5 (2026-11-29)** — Verificación de T0 ejecutada: `python3 tests/baseline.py` → 28 comprobaciones, todas ok, exit 0. Se crearon `tests/baseline.py` y `tests/page_engine.mjs`, que corre la teoría del HTML real en Node y la compara contra una implementación independiente en Python.
 
