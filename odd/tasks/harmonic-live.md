@@ -76,6 +76,8 @@ Aceptación: desinstalar deja Traktor exactamente como estaba.
 | T6 | Orden por BPM contra master clock | S8 | inline | pendiente | — |
 | T7 | Empaquetado para bolo y desinstalador | S9, S10 | inline | pendiente | — |
 
+**L12 (2026-11-29)** — Decisión del usuario: no implementar por ahora el aviso por cents; queda **documentado** en `docs/investigacion.md` §7 (tempo, tono y cuantización de la etiqueta), con la tabla de fronteras, los tres puntos medidos en su Traktor y la consecuencia práctica (la etiqueta se desvía hasta medio semitono). Se registra como mejora pendiente: calcular el desvío en cents desde `tempo` y marcar la tonalidad como "cercana" pasando un umbral.
+
 **Ensayo de Key Lock (2026-11-29)** — con Key Lock apagado en el deck A, la tonalidad **sí** cambia y el mod lo informa:
 
 ```
