@@ -130,7 +130,47 @@ hay temas que no tienen una sola key "correcta".
 
 ---
 
-## 7. Cuándo la regla no aplica (el principio que ordena todo)
+## 7. Tempo, tono y la cuantización de la etiqueta
+
+El tono sube de forma continua con el tempo; **un semitono = 5,95 % de tempo** (2^(1/12)).
+Pero la tonalidad que informa el software es una de 24 etiquetas discretas, así que **redondea
+al semitono más cercano** y los cambios de etiqueta aparecen en las mitades:
+
+| Semitonos | Tempo necesario (subiendo) | Tempo necesario (bajando) |
+|---|---|---|
+| 0,5 | +2,93 % | −2,85 % |
+| 1,5 | +9,05 % | −8,30 % |
+| 2,5 | +15,54 % | −13,45 % |
+| 3,5 | +22,41 % | −18,30 % |
+
+O sea: los cambios de etiqueta están espaciados 5,95 % entre sí, pero **la serie no arranca en
+5,95 sino en 2,93**: el primer salto llega mucho antes de lo que sugiere "un semitono = 6 %".
+
+Medido en Traktor Pro 4.5.1 con Key Lock apagado (deck A, tema en 1A):
+
+```
+tempo 1,0242 (+2,42 %) → +0,41 st → sin cambio      (etiqueta "~ 6m")
+tempo 1,0800 (+8,00 %) → +1,33 st → cambia a "~ 1m"  (8A, +1)
+tempo 0,9200 (−8,00 %) → −1,44 st → cambia a "~ 11m" (6A, −1)
+```
+
+Los tres puntos caen donde los pone el modelo de **redondeo**; el modelo de truncado (cambio
+exacto al semitono, es decir en 5,95 %) habría dejado el +8 % todavía en la tonalidad original
+del lado alto, y no explica un cambio observado alrededor del 4 %.
+
+**Consecuencia práctica.** Sin Key Lock, entre +2,93 % y +9,05 % el audio está un semitono
+arriba pero en un punto intermedio: a +4 % son 68 cents, no 100. La etiqueta se desvía hasta
+medio semitono en cualquier dirección, y medio semitono es justamente el borde donde una mezcla
+empieza a raspar. La etiqueta es una guía, no una garantía.
+
+**Consecuencia para el producto.** `resultingKey` viene cuantizada, así que una sugerencia puede
+estar hasta 50 cents corrida respecto del audio real. El dato para corregirlo ya está en cada
+evento (`tempo`), de modo que se puede calcular el desvío exacto en cents y marcar la tonalidad
+como "cercana" cuando supere un umbral. Queda como mejora pendiente, no implementada.
+
+---
+
+## 8. Cuándo la regla no aplica (el principio que ordena todo)
 
 Formulación que atraviesa las fuentes y es la más útil para diseñar reglas:
 
@@ -149,7 +189,7 @@ Consecuencias operativas:
 
 ---
 
-## 8. Inconsistencias detectadas en las fuentes (para no copiar errores)
+## 9. Inconsistencias detectadas en las fuentes (para no copiar errores)
 
 - **Vibes DJ** afirma en prosa que "8A y 8m están en la misma posición", pero su propia tabla
   muestra 1A = 6m, que es lo correcto según la regla −7. Su prosa se contradice con su tabla.
@@ -160,7 +200,7 @@ Consecuencias operativas:
 
 ---
 
-## 9. Fuentes
+## 10. Fuentes
 
 Primarias / oficiales
 - Mixed In Key — *Official Harmonic Mixing Guide*: https://mixedinkey.com/harmonic-mixing-guide
