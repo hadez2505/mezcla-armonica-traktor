@@ -1,0 +1,30 @@
+Preflight de T3 — estado ANTES de tocar nada
+Fecha: 2026-11-29 17:44 · macOS 27.2.1 arm64
+Traktor Pro 4.5.1.21 · /Applications/Native Instruments/Traktor Pro 4/Traktor Pro 4.app
+
+Backup completo (fuera del repo, no se versiona contenido de NI):
+  /Users/dj/Backups/mezcla-live/T3-20261129-1744
+    qml-CSI/            105 archivos, copia íntegra de Contents/Resources/qml/CSI
+    manifest-CSI.sha256 SHA-256 de cada archivo
+    arbol-CSI.txt       listado con permisos y dueños
+    firma-antes.txt     codesign -dv --verbose=4 + verify --strict
+    version.txt         versión de la app
+
+Firma de la app antes del cambio:
+  Identifier=com.native-instruments.Traktor
+  Authority=Developer ID Application: Native Instruments GmbH (83K5EG6Z9V)
+  flags=0x10000(runtime)  hashes=29500+7   → tocar recursos invalida el sello
+
+Carpeta que se reemplaza (única cosa que el mod toca):
+  Contents/Resources/qml/CSI/D2  → contiene SOLO D2.qml (10.467 bytes), dueño root:wheel
+  El mod de TP3 espera D2/D2.qml + D2/Api/{ApiClient.js,ApiDeck.qml,ApiChannel.qml,ApiMasterClock.qml,ApiModule.qml}
+  → hace falta la adaptación a TP4, no el repo original tal cual.
+
+  8bdfde9883f379796ddcc848eae78c39986bce15c9bdbb46620f3ab24388b838  D2.qml
+   10467 D2.qml
+
+Pendiente de respaldar (requiere Traktor cerrado, se reescribe al salir):
+  ~/Documents/Native Instruments/Traktor 4.5.1/Traktor Settings.tsi   2.223.687 bytes (Controller Manager vive acá)
+  ~/Documents/Native Instruments/Traktor 4.5.1/collection.nml        10.950.375 bytes
+
+Estado al momento del preflight: Traktor CORRIENDO (pid 96079). No se modificó ningún archivo.
