@@ -1,7 +1,7 @@
 # mezcla-live — sugerencias armónicas en vivo desde Traktor
 
 Objetivo: que la rueda Camelot sugiera qué pinchar a continuación usando la tonalidad del deck **cargado** en Traktor Pro 4, sin listas de set ni carga manual.
-Rama: `main` (scaffold) · entrega `ask-on-risk` · runner: `python3 tests/baseline.py` (28 verificaciones, sale con 0 o 1).
+Rama: `main` (scaffold) · entrega `ask-on-risk` · runner: `bash tests/run.sh` (base construida + receptor; sale con 0 o 1).
 
 ---
 
@@ -69,12 +69,24 @@ Aceptación: desinstalar deja Traktor exactamente como estaba.
 |----|-------|-------|------|--------|--------|
 | T0 | Pruebas iniciales de la base construida: motor, veredicto, notaciones, página y generador | S1–S5 | inline | **hecho** | `588b1ec` |
 | T1 | Scaffold del repo y migración de lo construido | S1–S5 | inline | **hecho** | `588b1ec` |
-| T2 | Receptor HTTP local que solo registra los POST de Traktor (sin interfaz) | S6 | inline | pendiente | — |
+| T2 | Receptor HTTP local que registra los POST de Traktor y los publica por SSE | S6 | inline | **hecho** | `f801008` |
 | T3 | Instalar el mod QML en TP4 y verificar eventos reales de la biblioteca | S6, S10 | inline | pendiente | — |
 | T4 | Puente receptor → WebSocket | S6, S9 | inline | pendiente | — |
 | T5 | Conectar la página existente a la fuente en vivo | S6, S7, S8 | inline | pendiente | — |
 | T6 | Orden por BPM contra master clock | S8 | inline | pendiente | — |
 | T7 | Empaquetado para bolo y desinstalador | S9, S10 | inline | pendiente | — |
+
+**Evidencia de T2** — receptor real corriendo en 8099, no solo tests:
+
+```
+POST /deckLoaded/A            -> 204 en 1,20 ms (el tiempo incluye arrancar curl)
+5 POST seguidos               -> p50 11 µs · p99 16 µs · máx 16 µs (medido en el servidor)
+GET /events (SSE)             -> ": receptor listo" + data: {"path":"/updateDeck/B","body":{"resultingKey":"5B"}}
+events.jsonl                  -> un objeto por línea: t, path, deck, us, bytes, body
+pruebas                       -> 9/9 ok, incluida "un SSE abierto no bloquea 20 POST" (peor caso < 150 ms)
+```
+
+Diseño aplicado, y por qué: `ThreadingHTTPServer` (un hilo por conexión, porque el stream SSE en un servidor de un solo hilo bloquearía los POST — head-of-line); respuesta 204 antes de procesar; escritura a disco en un hilo aparte sin `fsync`; máximo 2 suscriptores SSE y descarte del que se atrasa.
 
 Orden deliberado: T0 antes de cualquier cosa nueva, para saber que la base no está rota antes de apoyarse en ella. Después T2 antes que cualquier interfaz, porque no se construye sobre un evento que no se vio: primero se mira qué manda Traktor desde la biblioteca real.
 
@@ -109,6 +121,8 @@ RESULTADO: todo pasa (exit 0)
 > espera, no veo la parte de hacer las pruebas iniciales y no veo que haya quedado lo que ya construimos en algun lado, o lo moviste a la carpeta del proyecto, lo puedes mover ahi
 
 → Dos cambios: (a) se agrega **T0 · Pruebas iniciales** con su evidencia real, y el runner pasa a ser `tests/baseline.py`; (b) los artefactos se **mueven** definitivamente a `~/Projects/mezcla-live` (antes eran copia y quedaba el original en `dj-hibrido/mezcla-armonica`), dejando un puntero en la carpeta de estudio.
+
+**L7 (2026-11-29)** — T2 implementado y verificado. Stack elegido por el usuario tras la comparación: Python stdlib (sin dependencias) y SSE en vez de WebSocket, porque el flujo es de una sola dirección y así la página sigue siendo un archivo sin dependencias. Latencia medida p99 = 16 µs, muy por debajo del umbral de 5 ms fijado como criterio. Commit `f801008`.
 
 **L6 (2026-11-29)** — Identidad de git y primeros commits. El usuario dio: nombre `hadez`, correo `hadez@users.noreply.github.com`. Se configuró **solo en este repo** (`git config user.name/user.email`), no globalmente, para no tocar el resto de la máquina; promoverlo a global es una línea cuando haga falta.
 - `588b1ec` — scaffold: 19 archivos, 2.796 líneas (página, generadores, investigación, imágenes, specs, pruebas).
