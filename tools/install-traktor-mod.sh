@@ -48,7 +48,20 @@ done
 [ -n "$CSI" ] || die "no encuentro la carpeta qml/CSI de Traktor"
 TARGET="$CSI/D2"
 [ -d "$TARGET" ] || die "no existe $TARGET"
+case "$TARGET" in
+  */qml/CSI/D2) : ;;
+  *) die "ruta inesperada: $TARGET" ;;
+esac
 echo "destino: $TARGET"
+
+# El mod manda los datos a un puerto fijo: si ya hay alguien escuchando ahí,
+# los eventos irían a otro proceso y nuestro receptor no podría tomar el puerto.
+if lsof -nP -iTCP:8080 -sTCP:LISTEN >/dev/null 2>&1; then
+  echo "OCUPADO: algo ya escucha en 8080:"
+  lsof -nP -iTCP:8080 -sTCP:LISTEN | sed 's/^/  /'
+  die "liberá el puerto 8080 antes de instalar (el mod lo tiene fijo)"
+fi
+echo "puerto 8080: libre"
 
 # ---------- 2. código del mod, en un commit fijo ----------
 if [ ! -d "$CACHE/.git" ]; then
@@ -103,6 +116,9 @@ STAMP=$(date +%Y%m%d-%H%M%S)
   echo "-- archivos instalados (sha256):"
   (cd "$TARGET" && find . -type f -print0 | xargs -0 shasum -a 256 | sort -k2)
   echo
+  echo "-- validador ejecutado (sha256):"
+  shasum -a 256 "$CHECKER" | sed 's/^/  /'
+  echo
   echo "-- firma después del cambio:"
   APP="${CSI%/Contents/Resources/qml/CSI}"
   codesign --verify --strict "$APP" 2>&1 || true
@@ -118,4 +134,9 @@ echo "  2. Preferences > Controller Manager > Add... > Traktor > Kontrol D2"
 echo "  3. en otra terminal: python3 tools/receiver.py --port 8080"
 echo "  4. cargá un tema y mirá: curl -s localhost:8080/stats"
 echo
-echo "desinstalar: sudo rm -rf '$TARGET' && sudo cp -R '$TARGET.stock-backup' '$TARGET'"
+cat <<EOF
+desinstalar (verificá que la ruta sea la de Traktor antes de correrlo):
+  T='$TARGET'
+  case "\$T" in */qml/CSI/D2) sudo rm -rf "\$T" && sudo cp -R "$TARGET.stock-backup" "\$T" ;; \
+    *) echo "ruta inesperada, no hago nada" ;; esac
+EOF
