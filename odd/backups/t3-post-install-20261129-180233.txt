@@ -1,0 +1,26 @@
+Instalación del mod QML — 20261129-180233
+commit: 8a5ca2c2c792b222aee44c9d72fef8280a61fb39
+destino: /Applications/Native Instruments/Traktor Pro 4/Traktor Pro 4.app/Contents/Resources/qml/CSI/D2
+
+-- archivos instalados (sha256):
+f66131c01f612e2edb21aaa6ae7889e1709f415cab8460a7563b5bdfb097c446  ./Api/ApiChannel.qml
+d41c1f7fdc1c6846b446f0411b75a43e6940d517a42b581eaa466e9da54312f0  ./Api/ApiClient.js
+17e7dcba2844cba35b9ec1292e2844676b4a9fef434a0e8c4c05e948221cb188  ./Api/ApiDeck.qml
+0e967ea53bc998aa91443b1bf85803cc84e7de45785638c614ce1a175924b526  ./Api/ApiMasterClock.qml
+212f96144943d9f87ee7624f4a55c31dc7da0f1da46cf84f1fc19a33f1453178  ./Api/ApiMixer.qml
+59139cc7ae25068ae43573d435b3ad3b3dd1e8056c593856d9e943405930b313  ./Api/ApiModule.qml
+ebe1c4e06adf55a9f3c33a009df6776208ae4e0e72e7ce40a73e5aeae2ef8a8c  ./Api/LICENSE
+901d3b74210f178d4ff0e9ff67d12dfa4d876744d6153db71fa294afa0926789  ./D2.qml
+ebe1c4e06adf55a9f3c33a009df6776208ae4e0e72e7ce40a73e5aeae2ef8a8c  ./LICENSE
+
+-- validador usado: tools/check_qml.py (sha256):
+  9ccd5d6dbb5ab136619e7e73b3a400e4ef1c3f98f0fbd94ba89bf3ba094f09d9  /Users/dj/Projects/mezcla-live/tools/check_qml.py
+
+-- firma después del cambio:
+/Applications/Native Instruments/Traktor Pro 4/Traktor Pro 4.app: a sealed resource is missing or invalid
+Identifier=com.native-instruments.Traktor
+CodeDirectory v=20500 size=944362 flags=0x10000(runtime) hashes=29500+7 location=embedded
+Authority=Developer ID Application: Native Instruments GmbH (83K5EG6Z9V)
+Authority=Developer ID Certification Authority
+Authority=Apple Root CA
+TeamIdentifier=83K5EG6Z9V
