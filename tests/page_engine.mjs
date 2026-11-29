@@ -22,7 +22,8 @@ const T = new Function(theory + `
   return { tonic, scale, signed, tier, openKey, musical, NMJ, NMN };
 `)()
 const L = new Function(liveCode + `
-  return { parseCamelot, openKeyToCamelot, camelotFromEvent, normalizeBpm, tempoGap };
+  return { parseCamelot, openKeyToCamelot, camelotFromEvent, normalizeBpm, tempoGap,
+           trackId, isNewLoad, fmtTime };
 `)()
 
 const ref = (process.argv[2] || '8A').trim().toUpperCase()
@@ -56,6 +57,14 @@ const live = {
   ],
   bpm: [168, 198, 129, 174, 85, 65, 340].map(b => L.normalizeBpm(b).base),
   gap: [L.tempoGap(99, 198), L.tempoGap(128, 135)].map(x => x === null ? null : Math.round(x * 1000) / 1000),
+  newLoad: [
+    L.isNewLoad('', { title: 'Victimas', filePath: '/a.mp3' }),          // primera carga
+    L.isNewLoad('Victimas|/a.mp3', { title: 'Victimas', filePath: '/a.mp3' }), // repetido
+    L.isNewLoad('Victimas|/a.mp3', { title: 'Otra', filePath: '/b.mp3' }),     // cambio real
+    L.isNewLoad('Victimas|/a.mp3', { title: '', filePath: '' }),               // aviso vacío
+    L.isNewLoad('Victimas|/a.mp3', {}),                                        // sin datos
+  ],
+  tiempo: [0, 5, 59.9, 60, 83.4, 3725].map(s => L.fmtTime(s)),
 }
 
 console.log(JSON.stringify({ ref, rows, live }))

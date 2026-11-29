@@ -58,10 +58,14 @@
   .live .dot{width:9px;height:9px;border-radius:50%;background:#E0453E;flex:none}
   .live.on .dot{background:var(--t1)}
   .live b{font-weight:700}
-  .live .deck{border:1px solid var(--rule);border-radius:8px;padding:4px 10px;color:var(--mut)}
+  .live .deck{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;
+              border:1px solid var(--rule);border-radius:8px;padding:5px 10px;background:transparent;
+              color:var(--mut);font:inherit;font-size:12px;cursor:pointer;max-width:360px}
+  .live .deck .t{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:340px}
+  .live .deck .m{color:var(--mut);white-space:nowrap}
   .live .deck.loaded{color:var(--ink);border-color:#3A3A40}
-  .live .deck.sig{border-color:var(--lime);color:var(--ink)}
-  .live .deck .k{color:var(--lime);font-weight:700}
+  .live .deck.sig{border-color:var(--lime)}
+  .live .deck.sig .m{color:var(--lime)}
   .live button{background:transparent;border:1px solid var(--rule);border-radius:8px;color:var(--mut);
                padding:5px 11px;font:inherit;font-size:12.5px;cursor:pointer}
   .live button[aria-pressed="true"]{background:var(--lime);color:#0B0B0C;font-weight:700;border-color:var(--lime)}
@@ -90,9 +94,9 @@
   <div class="live" id="livebar">
     <span class="dot"></span>
     <b id="livestate">sin conexión al receptor</b>
-    <span class="deck" id="deckA">deck A —</span>
-    <span class="deck" id="deckB">deck B —</span>
-    <button id="follow" aria-pressed="true">seguir en vivo</button>
+    <button class="deck" id="deckA" data-deck="A"><span class="t">deck A</span><span class="m">—</span></button>
+    <button class="deck" id="deckB" data-deck="B"><span class="t">deck B</span><span class="m">—</span></button>
+    <button id="follow" aria-pressed="true">siguiendo</button>
     <span class="rel" id="otherrel"></span>
   </div>
 
@@ -201,6 +205,20 @@ function normalizeBpm(bpm){
   return {raw, base, alt: base === raw ? raw*2 : raw};
 }
 
+// Identidad de lo que hay cargado: sirve para distinguir una carga real de un aviso repetido.
+function trackId(body){
+  return `${(body && body.title) || ''}|${(body && body.filePath) || ''}`;
+}
+function isNewLoad(prevId, body){
+  if (!body || (!body.title && !body.filePath)) return false;   // aviso sin tema: no es carga
+  return trackId(body) !== (prevId || '');
+}
+// Tiempo tal cual lo manda Traktor, sólo formateado. Sin offsets ni correcciones de grid.
+function fmtTime(sec){
+  const s = Math.max(0, Math.floor(Number(sec) || 0));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
 // Distancia de tempo entre dos temas, tolerando el doble/la mitad. 0 = iguales.
 function tempoGap(a, b){
   if (!a || !b) return null;
@@ -212,7 +230,8 @@ function tempoGap(a, b){
 
 /* ---------- estado ---------- */
 let state = { ref:{n:8,l:'A'}, notation:'camelot', sel:null };
-const LIVE = { on:false, follow:true, sig:null, decks:{A:null,B:null}, es:null, masterBpm:null };
+const LIVE = { on:false, mode:'auto', sig:null, lastMode:'auto',
+               decks:{A:null,B:null}, es:null, masterBpm:null };
 
 /* ---------- rueda ---------- */
 const CX=400, CY=400, R_OUT=372, R_B=290, R_A=208, R_IN=142;
@@ -264,7 +283,7 @@ function drawWheel(){
     g.addEventListener('click', ()=>{
       const n = +g.dataset.n, l = g.dataset.l;
       state.ref = {n,l};
-      LIVE.follow = false;          // tocar la rueda pasa a manual
+      if (LIVE.mode !== 'manual'){ LIVE.lastMode = LIVE.mode; LIVE.mode = 'manual'; }
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
       render();
     });
@@ -346,6 +365,7 @@ function renderCalc(){
 }
 
 function render(){
+  syncRefFromMode();
   const c = code(state.ref.n, state.ref.l);
   document.getElementById('h1ref').textContent = c;
   document.getElementById('mref').textContent = c;
@@ -353,12 +373,21 @@ function render(){
 }
 
 /* ---------- en vivo: render y conexión ---------- */
-function deckLabel(d){
+// Modos: 'auto' sigue al deck cuyo tema cambió de verdad; 'A'/'B' lo fija a un deck;
+// 'manual' deja la rueda quieta.
+function activeDeck(){
+  if (LIVE.mode === 'A' || LIVE.mode === 'B') return LIVE.mode;
+  if (LIVE.mode === 'manual') return null;
+  return LIVE.sig;                       // auto
+}
+function deckMeta(d){
   const x = LIVE.decks[d];
-  if (!x) return `deck ${d} —`;
-  const k = x.key ? `${x.key.n}${x.key.l}` : '—';
-  const b = x.bpm ? Math.round(x.bpm.base) : '';
-  return `deck ${d} · ${x.title || 'sin título'} · ${k}` + (b ? ` · ${b} bpm` : '');
+  if (!x) return '—';
+  const partes = [];
+  if (x.key) partes.push(`${x.key.n}${x.key.l}`);
+  if (x.bpm) partes.push(`${Math.round(x.bpm.base)} bpm`);
+  if (x.elapsed != null) partes.push(fmtTime(x.elapsed) + (x.length ? ' / ' + fmtTime(x.length) : ''));
+  return partes.join(' · ') || '—';
 }
 function relationshipTo(a, b){
   const RA = scale(a.n, a.l);
@@ -367,23 +396,39 @@ function relationshipTo(a, b){
   const t = tier(shared, semi);
   return {shared, semi, tier:t, name: TIERS[t-1].name.toLowerCase()};
 }
+// La referencia de la rueda sale del modo: deck fijado, deck en auto, o nada si es manual.
+function syncRefFromMode(){
+  if (LIVE.mode === 'manual') return;
+  const act = activeDeck();
+  const d = act && LIVE.decks[act];
+  if (d && d.key) state.ref = {...d.key};
+}
 function liveRender(){
   const bar = document.getElementById('livebar');
   if (!bar) return;
   bar.classList.toggle('on', LIVE.on);
-  document.getElementById('livestate').textContent = LIVE.on
-    ? (LIVE.follow ? `en vivo · siguiendo deck ${LIVE.sig || '—'}` : 'en vivo · manual')
-    : 'sin conexión al receptor';
+  const act = activeDeck();
+  const est = !LIVE.on ? 'sin conexión al receptor'
+    : LIVE.mode === 'manual' ? 'en vivo · manual'
+    : LIVE.mode === 'auto' ? `en vivo · auto · deck ${act || '—'}`
+    : `en vivo · deck ${LIVE.mode} fijado`;
+  document.getElementById('livestate').textContent = est;
+
   for (const d of ['A','B']){
     const el = document.getElementById('deck' + d);
-    el.textContent = deckLabel(d);
-    el.classList.toggle('loaded', !!LIVE.decks[d]);
-    el.classList.toggle('sig', LIVE.on && LIVE.follow && LIVE.sig === d);
+    const x = LIVE.decks[d];
+    el.querySelector('.t').textContent = x && x.title ? `deck ${d} · ${x.title}` : `deck ${d}`;
+    el.querySelector('.m').textContent = deckMeta(d);
+    el.classList.toggle('loaded', !!x);
+    el.classList.toggle('sig', LIVE.on && act === d);
+    el.setAttribute('aria-pressed', String(LIVE.mode === d));
   }
+
   const fb = document.getElementById('follow');
-  fb.setAttribute('aria-pressed', String(LIVE.follow));
-  fb.textContent = LIVE.follow ? 'siguiendo' : 'seguir en vivo';
-  const other = LIVE.sig === 'A' ? 'B' : 'A';
+  fb.setAttribute('aria-pressed', String(LIVE.mode !== 'manual'));
+  fb.textContent = LIVE.mode === 'manual' ? 'seguir en vivo' : 'siguiendo';
+
+  const other = act === 'A' ? 'B' : 'A';
   const o = LIVE.decks[other];
   const rel = document.getElementById('otherrel');
   if (o && o.key){
@@ -394,8 +439,10 @@ function liveRender(){
   }
 }
 function liveEvent(ev){
+  const body = ev.body || {};
   const parts = (ev.path || '').split('/').filter(Boolean);
   const kind = parts[0], deck = parts[1];
+
   if (kind === 'updateMasterClock'){
     const m = Number(body.bpm) || 0;
     if (m >= 60 && m <= 200) LIVE.masterBpm = m;
@@ -403,21 +450,29 @@ function liveEvent(ev){
   }
   if (kind !== 'deckLoaded' && kind !== 'updateDeck') return;
   if (deck !== 'A' && deck !== 'B') return;
-  const body = ev.body || {};
+
   const cur = LIVE.decks[deck] || {};
   const fromText = camelotFromEvent(body);
-  // resultingKey es la tonalidad que suena: manda cuando el tempo se movió
   const rk = parseCamelot(body.resultingKey) || openKeyToCamelot(body.resultingKey);
+
+  // El aviso repetido de "deck cargado" no mueve nada: sólo cuenta si el tema cambió.
+  const cargaReal = kind === 'deckLoaded' && isNewLoad(cur.trackId, body);
+
   LIVE.decks[deck] = {
     title: body.title || cur.title || '',
     key: rk || fromText || cur.key || null,
-    bpm: body.bpm ? normalizeBpm(body.bpm, LIVE.masterBpm) : (cur.bpm || null),
-    lock: 'isKeyLockOn' in body ? body.isKeyLockOn : cur.lock
+    bpm: body.bpm ? normalizeBpm(body.bpm) : (cur.bpm || null),
+    lock: 'isKeyLockOn' in body ? body.isKeyLockOn : cur.lock,
+    elapsed: 'elapsedTime' in body ? body.elapsedTime : cur.elapsed,
+    length: body.trackLength != null ? body.trackLength : cur.length,
+    trackId: cargaReal ? trackId(body) : cur.trackId
   };
-  if (kind === 'deckLoaded') LIVE.sig = deck;
-  if (LIVE.follow && LIVE.sig === deck && LIVE.decks[deck].key){
-    state.ref = {...LIVE.decks[deck].key};
-  }
+  // Al abrir, el primer deck que aparece fija la referencia. La primera aparición del
+  // OTRO deck no se la roba: eso evita el salto inicial de A a B sin hacer nada.
+  const primeraVez = !cur.trackId;
+  if (cargaReal && (LIVE.sig === null || !primeraVez)) LIVE.sig = deck;
+
+  // El evento no toca la referencia: render() la alinea con el modo.
   render();
 }
 function liveConnect(){
@@ -440,10 +495,22 @@ document.querySelectorAll('#nota button').forEach(b=>{
   });
 });
 document.getElementById('follow').addEventListener('click', ()=>{
-  LIVE.follow = !LIVE.follow;
-  const d = LIVE.sig && LIVE.decks[LIVE.sig];
-  if (LIVE.follow && d && d.key) state.ref = {...d.key};
+  if (LIVE.mode === 'manual'){
+    LIVE.mode = LIVE.lastMode || 'auto';        // vuelve al modo anterior
+  } else {
+    LIVE.lastMode = LIVE.mode;
+    LIVE.mode = 'manual';
+  }
   render();
+});
+// Los chips fijan el deck; el mismo chip otra vez vuelve a auto.
+document.querySelectorAll('.live .deck').forEach(chip=>{
+  chip.addEventListener('click', ()=>{
+    const d = chip.dataset.deck;
+    LIVE.mode = (LIVE.mode === d) ? 'auto' : d;
+    LIVE.sig = LIVE.sig || d;
+    render();
+  });
 });
 document.getElementById('bpm1').addEventListener('input', renderCalc);
 document.getElementById('bpm2').addEventListener('input', renderCalc);

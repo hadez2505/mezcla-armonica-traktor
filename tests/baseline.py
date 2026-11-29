@@ -165,6 +165,13 @@ try:
         check("BPM plegado a 70-180", lv["bpm"], [168, 99, 129, 174, 85, 130, 170])
         check("tempoGap tolera el doble", lv["gap"][0], 0)
         check("tempoGap 128->135", lv["gap"][1], 0.055)
+        print("\nS4c · distinción entre carga real y aviso repetido, y tiempo")
+        check("primera carga cuenta", lv["newLoad"][0], True)
+        check("aviso repetido NO cuenta", lv["newLoad"][1], False)
+        check("cambio de tema SÍ cuenta", lv["newLoad"][2], True)
+        check("aviso sin título no cuenta", lv["newLoad"][3], False)
+        check("evento vacío no cuenta", lv["newLoad"][4], False)
+        check("tiempo tal cual (m:ss)", lv["tiempo"], ["0:00", "0:05", "0:59", "1:00", "1:23", "62:05"])
 except FileNotFoundError:
     print("  OMITIDO  node no está en PATH: la verificación de la página corre sin fallar")
     print("           (se ejecuta en este entorno de desarrollo; en la máquina del DJ puede faltar)")

@@ -28,7 +28,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 MAX_BODY = 1_048_576          # 1 MB: los eventos de Traktor son de pocos KB
-MAX_CLIENTS = 2               # suscriptores SSE simultáneos
+MAX_CLIENTS = 4               # suscriptores SSE simultáneos (pestañas abiertas)
 CLIENT_QUEUE = 100            # eventos en cola por cliente antes de descartarlo
 RING = 500                    # eventos que quedan en memoria para /stats y /recent
 HEARTBEAT = 15.0              # segundos entre comentarios SSE
@@ -115,10 +115,16 @@ class Store:
             self.errors += 1
 
     def subscribe(self):
-        """Devuelve una cola de suscripción, o None si ya hay demasiados."""
+        """Devuelve una cola de suscripción. Si el cupo está lleno, desaloja al más viejo.
+
+        Devolver 503 hacía que el navegador cerrara el stream para siempre: una pestaña
+        olvidada dejaba la página sin datos hasta recargarla. El más viejo es el que
+        menos se usa, así que se lo echa.
+        """
         with self.lock:
-            if len(self.clients) >= MAX_CLIENTS:
-                return None
+            while len(self.clients) >= MAX_CLIENTS:
+                viejo = self.clients.pop(0)
+                viejo.dead.set()
             sub = Subscriber()
             self.clients.append(sub)
             return sub
