@@ -76,6 +76,13 @@ Aceptación: desinstalar deja Traktor exactamente como estaba.
 | T6 | Orden por BPM contra master clock | S8 | inline | pendiente | — |
 | T7 | Empaquetado para bolo y desinstalador | S9, S10 | inline | pendiente | — |
 
+**Corrección de T5 (2026-11-29)** — el usuario reportó que la rueda saltaba entre las dos tonalidades. Causa: el mod **re-emite `deckLoaded` cada ~7 s** aunque nadie cargue nada (250 eventos, 6 combinaciones distintas, alternando deck A y deck B). El código tomaba "último evento llegado" como "deck que el usuario está trabajando". Arreglado en tres piezas:
+1. **`isNewLoad()`**: sólo cuenta como carga si cambió el título o la ruta respecto de lo último visto en ese deck, y si el aviso trae tema. Los repetidos actualizan datos del deck pero no mueven la rueda. La primera aparición de un deck tampoco se roba la referencia si ya hay una.
+2. **Modos explícitos**: `auto` (sigue al deck cuyo tema cambió), `A` o `B` (fijado por clic en el chip) y `manual`. `syncRefFromMode()` alinea la referencia con el modo en un solo lugar, antes de dibujar.
+3. **Tiempo crudo**: se muestra `elapsedTime` / `trackLength` tal como llegan, sólo formateados a m:ss. Sin offsets ni corrección de grid: el ajuste lo hace el usuario en Traktor.
+
+Otros dos defectos encontrados al probar: (a) fijar un deck cambiaba el modo pero no movía la rueda, porque la referencia sólo se recalculaba al llegar un evento; (b) con dos pestañas olvidadas el receptor devolvía 503 en al abrir una tercera, y el navegador **cierra el stream para siempre** ante un 503 — ahora desaloja al cliente más viejo y el cupo es 4.
+
 **Evidencia de T5** — la página abre `http://127.0.0.1:8080/events` con `EventSource` y sigue el deck cargado. Verificado en navegador real con eventos POSTeados al receptor:
 
 ```
