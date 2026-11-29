@@ -47,13 +47,14 @@ for (let n = 1; n <= 12; n++) {
 }
 
 const live = {
-  cam: ['10A', ' 4a ', '8b', '13C', '', 'x'].map(t => L.parseCamelot(t)),
-  open: ['9m', '1d', '10M', '0m', ''].map(t => L.openKeyToCamelot(t)),
+  cam: ['10A', ' 4a ', '8b', '13C', '', 'x', '~ 8A', '~1m'].map(t => L.parseCamelot(t)),
+  open: ['9m', '1d', '10M', '0m', '', '~ 1m', '~ 11m', '~ 6m'].map(t => L.openKeyToCamelot(t)),
   fromEvent: [
     L.camelotFromEvent({ keyText: '10A' }),
     L.camelotFromEvent({ key: '3m' }),
     L.camelotFromEvent({ comment: '5A - 7 | [Puntuador] 2/100' }),
     L.camelotFromEvent({}),
+    L.camelotFromEvent({ resultingKey: '~ 1m', keyText: '1A' }),
   ],
   bpm: [168, 198, 129, 174, 85, 65, 340].map(b => L.normalizeBpm(b).base),
   gap: [L.tempoGap(99, 198), L.tempoGap(128, 135)].map(x => x === null ? null : Math.round(x * 1000) / 1000),
