@@ -152,12 +152,16 @@ except FileNotFoundError:
 print("\nS3 · el generador produce imágenes por tonalidad")
 for code in ("8A", "4A"):
     try:
-        r = subprocess.run([sys.executable, GEN, code], capture_output=True, text=True, timeout=300, cwd=ROOT)
         png = os.path.join(DOCS, f"mezclas-desde-{code.lower()}.png")
         svg = os.path.join(DOCS, f"mezclas-desde-{code.lower()}.svg")
-        ok = r.returncode == 0 and os.path.exists(png) and os.path.getsize(png) > 100_000
-        check(f"generar {code}", (r.returncode, os.path.exists(svg), os.path.getsize(png) > 100_000 if os.path.exists(png) else False),
-              (0, True, True))
+        before = os.path.getmtime(png) if os.path.exists(png) else 0
+        r = subprocess.run([sys.executable, GEN, code], capture_output=True, text=True, timeout=300, cwd=ROOT)
+        fresco = os.path.exists(png) and os.path.getmtime(png) > before
+        tam = os.path.getsize(png) if os.path.exists(png) else 0
+        # el generador no debe dejar salidas sueltas en tools/
+        sueltos = [f for f in os.listdir(os.path.join(ROOT, "tools")) if f.startswith("mezclas-desde-")]
+        check(f"generar {code}", (r.returncode, os.path.exists(svg), fresco, tam > 100_000, len(sueltos)),
+              (0, True, True, True, 0))
     except Exception as e:
         fails.append(f"generar {code}")
         print(f"  FALLA  generar {code}: {e}")

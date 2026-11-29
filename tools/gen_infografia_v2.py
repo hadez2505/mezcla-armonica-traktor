@@ -9,7 +9,10 @@ import os
 import subprocess
 import sys
 
-OUT = os.path.dirname(os.path.abspath(__file__))
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_REPO = os.path.dirname(_HERE)
+# Las imágenes viven en docs/ del repo; si el script se usa suelto, escribe al lado.
+OUT = os.path.join(_REPO, "docs") if os.path.isdir(os.path.join(_REPO, "docs")) else _HERE
 W, H = 2400, 1700
 BG, PANEL, INK, MUT, LIME, RULE = "#0B0B0C", "#151517", "#F2F2EF", "#8A8A8F", "#D4FF3A", "#2A2A2E"
 
