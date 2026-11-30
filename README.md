@@ -140,9 +140,27 @@ Traktor**. Antes de eso:
 - Copiá la carpeta `qml/CSI` completa (105 archivos), `Traktor Settings.tsi` y
   `collection.nml`, y guardá un `manifest` de hashes.
 
-El respaldo de referencia de este desarrollo quedó fuera del repo, en
-`~/Backups/mezcla-live/T3-<fecha>/`, con `manifest-CSI.sha256` para verificar los 105 archivos
-uno por uno.
+Los scripts esperan este layout exacto —carpeta `qml-CSI/D2` y manifiesto al lado— porque
+los dos verifican el respaldo antes de usarlo:
+
+```bash
+CSI="/Applications/Native Instruments/Traktor Pro 4/Traktor Pro 4.app/Contents/Resources/qml/CSI"
+BK="$HOME/Backups/mezcla-live/T3-$(date +%Y%m%d-%H%M)"
+mkdir -p "$BK"
+cp -R "$CSI" "$BK/qml-CSI"                                     # los 105 archivos
+find "$CSI" -type f -print0 | xargs -0 shasum -a 256 > "$BK/manifest-CSI.sha256"
+shasum -a 256 "$CSI/../Traktor Settings.tsi" > "$BK/manifest-config.sha256" 2>/dev/null || true
+cp "$HOME/Documents/Native Instruments/Traktor 4/collection.nml" "$BK/" 2>/dev/null || true
+```
+
+Si guardás el respaldo en otro lado, pasale la ruta a los scripts con `--backup <carpeta>`
+(o definí `MEZCLA_BACKUP_ROOT`, que es la carpeta que contiene los `T3-*`). El respaldo de
+referencia de este desarrollo quedó en `~/Backups/mezcla-live/T3-<fecha>/`, con
+`manifest-CSI.sha256` para verificar los 105 archivos uno por uno:
+
+```bash
+bash tools/verificar-respaldo.sh "$BK/manifest-CSI.sha256" "$BK/qml-CSI"
+```
 
 ### 2. Instalar el mod
 
@@ -185,10 +203,13 @@ bash tools/uninstall-traktor-mod.sh --dry-run   # informa, no toca nada
 bash tools/uninstall-traktor-mod.sh             # pide sudo
 ```
 
-Restaura el D2 original **desde el respaldo externo verificado** —no desde el
+Antes de restaurar comprueba el respaldo contra `manifest-CSI.sha256` con
+`tools/verificar-respaldo.sh`: si un solo archivo no coincide, **no restaura nada**. Sin ese
+paso, el `cmp` del final probaría que la copia salió igual al respaldo, no que el respaldo sea
+el original. Después restaura el D2 desde el respaldo externo verificado —no desde el
 `D2.stock-backup` que dejó el instalador del repo dentro del bundle, que no tiene hashes—,
 guardando antes una copia del mod actual. Verifica cada archivo con `cmp` y se niega a correr
-con Traktor abierto.
+con Traktor abierto. Con `--backup <carpeta>` usa un respaldo en otra ruta.
 
 ---
 
@@ -414,7 +435,7 @@ concretos de la biblioteca— se evaluó y el usuario decidió no hacerla.
 bash tests/run.sh                                       # todo
 python3 tests/baseline.py                               # 68 verificaciones de la base y la página
 MEZCLA_REQUIRE_NODE=1 bash tests/run.sh                 # sin Node falla en vez de omitir (CI)
-python3 -m unittest discover -s tests -p 'test_*.py'    # 30 del receptor
+python3 -m unittest discover -s tests -p 'test_*.py'    # 36 pruebas de unidad
 ```
 
 Qué cubren, y por qué así:
@@ -436,6 +457,9 @@ Qué cubren, y por qué así:
   se omiten y el resultado lo dice en la última línea en vez de cantar verde a secas.
   `tests/test_baseline_node.py` fija las dos conductas —omitir con aviso, fallar con
   `MEZCLA_REQUIRE_NODE=1`— para que la omisión no vuelva a esconderse detrás de un `NameError`.
+- **El verificador de respaldo**: un respaldo íntegro pasa, uno con un archivo alterado o
+  faltante falla nombrando el archivo. Es lo que impide restaurar corrupción como si fuera el
+  original.
 
 ---
 
@@ -492,6 +516,7 @@ tools/
   receiver.py               receptor HTTP + SSE (Python stdlib)
   install-traktor-mod.sh    instalación verificable del mod QML
   uninstall-traktor-mod.sh  restauración verificable desde el respaldo externo
+  verificar-respaldo.sh     comprueba un respaldo contra su manifiesto sha256
   check_qml.py              validador estructural de QML (sin ejecutar nada)
   gen_infografia_v2.py      póster por tonalidad: python3 tools/gen_infografia_v2.py 4A
   gen_infografia_v1.py      primera versión del póster (se conserva por historia)
@@ -504,9 +529,10 @@ tests/
   run.sh                    corre todo
   baseline.py               68 verificaciones sobre la base y la página real
   page_engine.mjs           extrae y ejecuta los bloques puros del HTML
-  test_receiver.py          28 pruebas del receptor
-  test_check_qml.py         pruebas del validador
-  test_baseline_node.py     el contrato sin Node: omitir con aviso o fallar en CI
+  test_receiver.py          15 pruebas del receptor
+  test_check_qml.py         14 pruebas del validador
+  test_baseline_node.py     2 pruebas del contrato sin Node
+  test_verificar_respaldo.py 5 pruebas del verificador de respaldo
 odd/
   tasks/harmonic-live.md    especificación, tareas y bitácora (S1–S11, T0–T8, L1–L15)
   backups/                  evidencia de la instalación del mod
@@ -567,7 +593,7 @@ primero: dice qué se probó, qué se descartó y por qué.
 Para verificar el estado en un minuto:
 
 ```bash
-bash tests/run.sh                      # 98 verificaciones (61 si no hay Node)
+bash tests/run.sh                      # 104 verificaciones (67 si no hay Node)
 curl -s localhost:8080/health          # receptor arriba
 curl -s localhost:8080/stats | head -c 400
 ```
