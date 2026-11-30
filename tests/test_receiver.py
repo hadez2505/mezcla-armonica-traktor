@@ -233,13 +233,26 @@ class ReceiverTest(unittest.TestCase):
                         b"Content-Type: application/json\r\n"
                         b"Content-Length: " + str(len(cuerpo)).encode() + b"\r\n\r\n")
             s.sendall(cabecera + cuerpo)
+            # leer cabeceras y después exactamente el cuerpo declarado: en Linux las
+            # dos escrituras del servidor llegan en segmentos distintos, así que no se
+            # puede asumir que el cuerpo viene pegado a las cabeceras
             respuesta = b""
             while b"\r\n\r\n" not in respuesta:
                 trozo = s.recv(4096)
                 if not trozo:
                     break
                 respuesta += trozo
-            self.assertIn(b"413", respuesta.split(b"\r\n")[0], respuesta[:200])
+            cabeceras, _, cuerpo_resp = respuesta.partition(b"\r\n\r\n")
+            self.assertIn(b"413", cabeceras.split(b"\r\n")[0], cabeceras[:200])
+            largo = 0
+            for linea in cabeceras.split(b"\r\n"):
+                if linea.lower().startswith(b"content-length:"):
+                    largo = int(linea.split(b":")[1])
+            while len(cuerpo_resp) < largo:
+                trozo = s.recv(4096)
+                self.assertTrue(trozo, "el servidor cerró antes de terminar el cuerpo")
+                cuerpo_resp += trozo
+            self.assertEqual(len(cuerpo_resp), largo)
             s.settimeout(5)
             try:
                 resto = s.recv(65536)
