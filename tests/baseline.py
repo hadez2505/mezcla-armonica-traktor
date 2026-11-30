@@ -215,8 +215,15 @@ check("reglas: misma, ±1, relativa, ±2, paralela, diagonal, semitono, tritono"
 print("\nS5 · la investigación está en el repo")
 check("docs/investigacion.md existe", os.path.exists(os.path.join(DOCS, "investigacion.md")), True)
 pagina = open(PAGE, encoding="utf-8").read()
-urls = sorted(set(__import__("re").findall(r"https?://[^\s'\"`]+", pagina)))
-check("la página sólo habla con localhost", [u for u in urls if "127.0.0.1" not in u and "localhost" not in u], [])
+# La página puede nombrar URLs externas en un enlace de crédito (no descarga nada),
+# pero no puede CARGAR nada de afuera: ni src, ni url(), ni fetch, ni EventSource, ni import.
+externas = sorted(set(__import__("re").findall(
+    r"(?:src=|url\(|fetch\(\s*['\"]|EventSource\(\s*['\"]|from\s+['\"])['\"]?(https?://[^\s'\"`)]+)",
+    pagina)))
+check("la página no carga recursos externos", [u for u in externas if "127.0.0.1" not in u], [])
+enlaces = sorted(set(__import__("re").findall(r"<a[^>]+href=\"(https?://[^\"]+)", pagina)))
+check("los créditos citan la fuente del mod",
+      any("github.com/abuzucom" in u for u in enlaces), True)
 
 print()
 if fails:

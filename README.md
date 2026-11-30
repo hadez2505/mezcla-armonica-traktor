@@ -568,12 +568,17 @@ curl -s localhost:8080/stats | head -c 400
 
 ## Créditos y licencias
 
+Todo lo que se usó de otros está en **[CREDITS.md](CREDITS.md)**, con la fuente, lo que se tomó
+y sus términos. Resumen:
+
 - El mod QML es [abuzucom/1a2n-track-id](https://github.com/abuzucom/1a2n-track-id), **MIT**.
   No se redistribuye: `tools/install-traktor-mod.sh` lo descarga en un commit fijo y lo valida
   antes de copiarlo.
-- La teoría armónica se apoya en la rueda Camelot, en la documentación de Mixed In Key y en
-  literatura sobre disonancia y banda crítica; las fuentes están en `docs/investigacion.md`.
-- Traktor, Kontrol y Native Instruments son marcas de sus dueños. Este proyecto no está
-  afiliado ni respaldado por ellos.
-- El código propio de este repositorio **no tiene licencia declarada todavía**: si lo vas a
-  reusar, abrí un issue o esperá a que se agregue una.
+- La **rueda Camelot** la creó **Mark Davis** y es una marca registrada de **Mixed In Key**;
+  **Open Key** es la notación alternativa que adoptó Traktor. Usamos la notación, no su
+  software ni sus tablas, y este proyecto **no está afiliado** a Mixed In Key.
+- **Traktor**, **Kontrol** y **Native Instruments** son marcas de Native Instruments GmbH. No
+  hay afiliación ni respaldo.
+- La teoría se apoya en el manual de Traktor, la guía de Mixed In Key, la tesis de Faraldo
+  (UPF), MIREX y la literatura sobre banda crítica; las URLs están en `docs/investigacion.md` §10.
+- El código propio **no tiene licencia declarada todavía**: si lo vas a reusar, abrí un issue.
