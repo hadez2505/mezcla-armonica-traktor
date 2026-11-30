@@ -19,7 +19,8 @@ const theory = block('/* ---------- teoría', '/* ---------- estado')
 const liveCode = block('/* ---------- en vivo: lógica pura', '/* ---------- estado')
 
 const T = new Function(theory + `
-  return { tonic, scale, signed, tier, openKey, musical, NMJ, NMN };
+  return { tonic, scale, signed, tier, openKey, musical, NMJ, NMN,
+           reglaDeMezcla, mejoresDestinos };
 `)()
 const L = new Function(liveCode + `
   return { parseCamelot, openKeyToCamelot, camelotFromEvent, normalizeBpm, tempoGap,
@@ -46,6 +47,22 @@ for (let n = 1; n <= 12; n++) {
   }
 }
 
+const mini = {
+  desde8A: T.mejoresDestinos({ n: 8, l: 'A' }, 3).map(r => `${r.n}${r.l}`),
+  desde5A: T.mejoresDestinos({ n: 5, l: 'A' }, 3).map(r => `${r.n}${r.l}`),
+  desde1A: T.mejoresDestinos({ n: 1, l: 'A' }, 3).map(r => `${r.n}${r.l}`),
+  reglas: [
+    T.reglaDeMezcla({ n: 8, l: 'A' }, { n: 8, l: 'A' }),   // misma key
+    T.reglaDeMezcla({ n: 8, l: 'A' }, { n: 7, l: 'A' }),   // ±1 quinta
+    T.reglaDeMezcla({ n: 8, l: 'A' }, { n: 8, l: 'B' }),   // relativa
+    T.reglaDeMezcla({ n: 8, l: 'A' }, { n: 6, l: 'A' }),   // ±2 quintas
+    T.reglaDeMezcla({ n: 8, l: 'A' }, { n: 11, l: 'B' }),  // paralela (misma tónica, La m -> La M)
+    T.reglaDeMezcla({ n: 8, l: 'A' }, { n: 9, l: 'B' }),   // diagonal
+    T.reglaDeMezcla({ n: 8, l: 'A' }, { n: 3, l: 'A' }),   // semitono arriba
+    T.reglaDeMezcla({ n: 8, l: 'A' }, { n: 2, l: 'A' }),   // tritono
+  ],
+};
+
 const live = {
   cam: ['10A', ' 4a ', '8b', '13C', '', 'x', '~ 8A', '~1m'].map(t => L.parseCamelot(t)),
   open: ['9m', '1d', '10M', '0m', '', '~ 1m', '~ 11m', '~ 6m'].map(t => L.openKeyToCamelot(t)),
@@ -68,4 +85,4 @@ const live = {
   tiempo: [0, 5, 59.9, 60, 83.4, 3725].map(s => L.fmtTime(s)),
 }
 
-console.log(JSON.stringify({ ref, rows, live }))
+console.log(JSON.stringify({ ref, rows, live, mini }))
