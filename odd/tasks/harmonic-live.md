@@ -45,9 +45,10 @@ Aceptación: cargar un tema en el deck A y ver llegar el POST con tonalidad y BP
 Ningún paso manual por tema: la app sabe qué está cargado porque Traktor se lo informa.
 Aceptación: 30 minutos cambiando de tema sin tocar nada más que Traktor.
 
-**S8 · Sugerencia priorizada — ⬜**
-Para la tonalidad del deck cargado, muestra los destinos agrupados por veredicto y, dentro de cada grupo, ordena por cercanía de BPM al master clock.
-Aceptación: con dos candidatos del mismo veredicto, el de BPM más cercano aparece primero.
+**S8 · Sugerencia priorizada — ⛔ descartada el 2026-11-29 por decisión del usuario**
+Texto original: "Para la tonalidad del deck cargado, muestra los destinos agrupados por veredicto y, dentro de cada grupo, ordena por cercanía de BPM al master clock".
+Por qué se cae: los destinos son tonalidades, no temas, y una tonalidad no tiene BPM. Ordenarlas por tempo no significa nada. La versión que sí tenía sentido exigía exportar la biblioteca a un JSON y cruzarla en la página; el usuario decidió no hacerlo.
+Consecuencia: la vista sigue ordenada por veredicto armónico solamente, y el modo mini de S11 muestra tonalidades, no temas concretos.
 
 **S9 · Todo local — ⬜**
 Nada sale a internet. Todo en 127.0.0.1.
@@ -61,7 +62,7 @@ Aceptación: desinstalar deja Traktor exactamente como estaba.
 Una ventana chica, siempre visible y sin estorbar, con lo mínimo para decidir la próxima mezcla.
 - Botón «mini» en la página. Abre una ventana flotante con **Document Picture-in-Picture** (Chrome/Edge 116+). Verificado en esta máquina: desde `file://` el contexto es seguro y `'documentPictureInPicture' in window` es `true` (Chrome 156).
 - Tamaño inicial ~280×200, redimensionable; el contenido se adapta al ancho, sin scroll.
-- Contenido mínimo: tonalidad del deck seguido en grande, los tres mejores candidatos con su tonalidad y la diferencia de tempo, y la relación con el otro deck.
+- Contenido mínimo: tonalidad del deck seguido en grande, los tres destinos más seguros de la rueda (con su tonalidad), y la relación con el otro deck. **Sin temas concretos**: la biblioteca no se carga en la página.
 - Se actualiza con los mismos eventos del receptor: **no abre una segunda conexión**.
 - Si el navegador no soporta Document PiP, abre una ventana chica normal y avisa que no quedará encima.
 - Todo local, sin dependencias.
@@ -85,9 +86,14 @@ Aceptación: con Traktor en ventana maximizada, el mini queda visible por encima
 | T3 | Instalar el mod QML en TP4 y verificar eventos reales de la biblioteca | S6, S10 | inline | **hecho** | `4b80b9b` + instalación del 2026-11-29 18:02 |
 | T4 | Puente receptor → página (SSE con CORS local) | S6, S9 | inline | **hecho** | ver T5 |
 | T5 | Conectar la página existente a la fuente en vivo | S6, S7, S8 | inline | **hecho** | pendiente de commit |
-| T6 | Orden por BPM contra master clock | S8 | inline | pendiente | — |
+| T6 | Orden por BPM contra master clock | S8 | inline | **descartada** (S8 sin efecto) | — |
 | T7 | Empaquetado para bolo y desinstalador | S9, S10 | inline | pendiente | — |
 | T8 | Modo mini flotante sobre Traktor | S11 | inline | pendiente | — |
+
+**L14 (2026-11-29)** — Decisión del usuario, literal:
+> no lo hagamos
+
+→ Se descarta T6 (orden por BPM) y queda sin efecto S8. Se conserva el texto original de S8 y la razón del descarte: ordenar tonalidades por tempo no tiene sentido, y la alternativa (exportar la biblioteca a JSON y cruzarla en la página) no se hace. **No se exporta `collection.nml`.** Lo que sigue vigente: T7 (empaquetado y desinstalador) y T8 (modo mini), con el mini mostrando tonalidades en vez de temas.
 
 **L13 (2026-11-29)** — Pedido nuevo del usuario, literal:
 > agrega algo mas a las especificaciones, necesito un modo, como decirlo, peque;o, que me permita ponerlo sobre el traktor de manera que si no tengo espacio, normalmente el traktos se pone a full pantalla, lo pueda poner sobre el traktor pero que no estorbe, y que me sirva de guia
