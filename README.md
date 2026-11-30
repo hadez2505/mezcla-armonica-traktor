@@ -121,7 +121,9 @@ atrasado en lugar de acumular.
   Safari no tiene (ni Safari 27): ahí la página abre una ventana normal y avisa que no
   quedará encima. El resto de la página funciona en cualquier navegador.
 - **Node 18+** para la suite de pruebas completa: `tests/page_engine.mjs` ejecuta el HTML
-  real. Sin Node, `tests/run.sh` falla; las 28 pruebas del receptor corren igual.
+  real. Sin Node la suite **no falla**: avisa en pantalla que la página quedó sin verificar y
+  sigue con las 31 verificaciones que no la necesitan. Con `MEZCLA_REQUIRE_NODE=1` esa omisión
+  pasa a ser una falla — es lo que corresponde en CI.
 - Opcional: **librsvg** (`brew install librsvg`) sólo si vas a regenerar las infografías.
 
 ---
@@ -409,9 +411,10 @@ concretos de la biblioteca— se evaluó y el usuario decidió no hacerla.
 ## Pruebas
 
 ```bash
-bash tests/run.sh          # todo
-python3 tests/baseline.py  # 67 verificaciones de la base y la página
-python3 -m unittest discover -s tests -p 'test_*.py'   # 28 del receptor
+bash tests/run.sh                                       # todo
+python3 tests/baseline.py                               # 68 verificaciones de la base y la página
+MEZCLA_REQUIRE_NODE=1 bash tests/run.sh                 # sin Node falla en vez de omitir (CI)
+python3 -m unittest discover -s tests -p 'test_*.py'    # 30 del receptor
 ```
 
 Qué cubren, y por qué así:
@@ -429,6 +432,10 @@ Qué cubren, y por qué así:
 - **Localidad**: la página no contiene ninguna URL que no sea `localhost`/`127.0.0.1`.
 - **El generador de imágenes**: cada corrida tiene que producir un archivo nuevo, para que no
   pase validando una salida vieja.
+- **Que la suite diga qué no probó.** Las 37 verificaciones de la página necesitan Node: sin él
+  se omiten y el resultado lo dice en la última línea en vez de cantar verde a secas.
+  `tests/test_baseline_node.py` fija las dos conductas —omitir con aviso, fallar con
+  `MEZCLA_REQUIRE_NODE=1`— para que la omisión no vuelva a esconderse detrás de un `NameError`.
 
 ---
 
@@ -495,10 +502,11 @@ docs/
   *.png *.svg               infografías generadas
 tests/
   run.sh                    corre todo
-  baseline.py               67 verificaciones sobre la base y la página real
+  baseline.py               68 verificaciones sobre la base y la página real
   page_engine.mjs           extrae y ejecuta los bloques puros del HTML
   test_receiver.py          28 pruebas del receptor
   test_check_qml.py         pruebas del validador
+  test_baseline_node.py     el contrato sin Node: omitir con aviso o fallar en CI
 odd/
   tasks/harmonic-live.md    especificación, tareas y bitácora (S1–S11, T0–T8, L1–L15)
   backups/                  evidencia de la instalación del mod
@@ -559,7 +567,7 @@ primero: dice qué se probó, qué se descartó y por qué.
 Para verificar el estado en un minuto:
 
 ```bash
-bash tests/run.sh                      # 95 verificaciones
+bash tests/run.sh                      # 98 verificaciones (61 si no hay Node)
 curl -s localhost:8080/health          # receptor arriba
 curl -s localhost:8080/stats | head -c 400
 ```
