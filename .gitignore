@@ -3,7 +3,7 @@
 !docs/*.png
 # Local AI runtime state
 .atl/
-# checkout temporal del mod QML (se baja en cada instalación)
+# checkout temporal del mod QML: ya no se baja, el mod se vendoriza en vendor/
 .cache/
 # eventos capturados por el receptor
 events.jsonl
