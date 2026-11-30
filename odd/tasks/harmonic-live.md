@@ -1,7 +1,7 @@
 # mezcla-live — sugerencias armónicas en vivo desde Traktor
 
 Objetivo: que la rueda Camelot sugiera qué pinchar a continuación usando la tonalidad del deck **cargado** en Traktor Pro 4, sin listas de set ni carga manual.
-Rama: `main` (scaffold) · entrega `ask-on-risk` · runner: `bash tests/run.sh` (base construida + receptor; sale con 0 o 1).
+Rama: `main` (scaffold) · entrega `ask-on-risk` · runner: `bash tests/run.sh` (base construida + receptor; sale con 0 o 1, y sin Node omite la página salvo que `MEZCLA_REQUIRE_NODE=1`, que lo vuelve falla).
 
 ---
 
@@ -103,6 +103,25 @@ Lo que queda disponible, sin decidir todavía:
 - `tools/uninstall-traktor-mod.sh` — restaura el D2 original **desde el backup externo verificado**, no desde el `D2.stock-backup` del bundle (ese lo creó el instalador del repo y no tiene hashes). Respeta el guardia de Traktor cerrado y verifica cada archivo con `cmp` contra el original. Probado: con Traktor abierto se niega; con el guardia simulado, el `--dry-run` informa **1 archivo distinto y 8 sobrantes**, que son exactamente los 9 que instaló T3.
 
 **Portabilidad**: el receptor (Python stdlib) y la página son independientes del sistema. Lo específico de cada SO es cómo se abre la ventana del navegador; está aislado en `abrir_pagina()`, con rama para macOS, Linux y un mensaje con la dirección para el resto. Para Windows haría falta un `.bat` equivalente (Traktor también corre ahí) y otra ruta de instalación del QML; no está escrito.
+
+**L18 (2026-11-30)** — Los tres hallazgos restantes de la auditoría (PR #2: `5b79fa8`, `5915904`).
+
+→ (1) **Respaldo verificado.** El desinstalador restauraba y después comparaba con `cmp` contra el mismo respaldo: un respaldo corrupto se restauraba "verificado". El manifiesto de 105 hashes existía pero ningún script lo leía (el único `shasum` del repo servía para *escribir* hashes). Nuevo `tools/verificar-respaldo.sh`: compara manifiesto contra carpeta, normaliza el sufijo `/qml/CSI/` de las rutas absolutas del bundle y acepta `./x`, nombra cada archivo que falta o difiere y no escribe nada. Corre **antes** de tocar el bundle; si un solo archivo no coincide, no restaura. Probado contra el respaldo real: 105 de 105, 0 distintos.
+(2) **`--backup`.** La ruta estaba clavada en `~/Backups/mezcla-live/T3-*`: es el layout de este desarrollo, no una instrucción del README, así que a cualquiera que clone el repo el paso 2 le abortaba sin forma de deducir qué hacer. Ahora `--backup <carpeta>` y `MEZCLA_BACKUP_ROOT` en los dos scripts, el error dice qué ruta buscó y el README trae los comandos que arman el respaldo. Al probarlo apareció otro defecto: `BK=$(ls -d glob | tail -1)` con `set -euo pipefail` **mataba el script en silencio** cuando no había ningún respaldo — justo el caso de un tercero.
+(3) **Cierre de conexión.** El drenado del receptor se corta en `MAX_BODY * 10`, así que un cuerpo declarado más grande dejaba bytes sin leer y, con keep-alive, el request siguiente de ese socket se parseaba a mitad del cuerpo anterior. El diagnóstico inicial ("siempre descuadra") era más amplio que el defecto real; medido, sólo ocurre por encima de los 10 MB. Un 403 o un 413 ahora cierran la conexión.
+**Sin ejecutar**: el instalador y el desinstalador no se corrieron de verdad —modifican el bundle de Traktor—; se verificaron con `--dry-run`, `bash -n` y el verificador contra los 105 archivos reales.
+
+**L17 (2026-11-30)** — El contrato de la suite sin Node (PR #1: `48e718c`).
+
+→ `tests/baseline.py` definía `payload` dentro del `try` que corre Node y lo usaba después, fuera: sin Node la corrida imprimía `OMITIDO ... corre sin fallar` y moría tres líneas más abajo con `NameError`. En esta máquina no hay Node del sistema (L10), así que el camino roto era el propio, no el de un tercero. El README afirmaba además que la suite *fallaba* sin Node: era cierto sólo por accidente, vía traceback. Ahora: sin Node avisa qué quedó sin verificar y lo repite en la última línea; `MEZCLA_REQUIRE_NODE=1` convierte la omisión en falla (lo que corresponde en CI); `MEZCLA_NODE` permite apuntar a otro binario. El bloque del puerto y el S11 del mini quedaron bajo `if payload is None`: no se evalúa lo que no se pudo verificar. `tests/test_baseline_node.py` fija las dos conductas. Contadores corregidos: 68 verificaciones de baseline y 36 de unidad (antes decía 67 y 28).
+
+**L16 (2026-11-30)** — Auditoría técnica pedida por el usuario, literal:
+> Auditoría técnica: código, tests, estructura y arquitectura
+
+→ Cuatro hallazgos, tres en los scripts que tocan el bundle de Traktor; el detalle está en L17 y L18. Lo que salió bien y conviene no perder: `baseline.py` ejecuta el HTML **publicado** (no una copia), las decisiones de diseño del receptor están implementadas y no sólo escritas (desalojo del suscriptor más viejo en vez de 503, drenado antes del 413, lista blanca de CORS, títulos por `textContent`), y el manifiesto del respaldo tiene los 105 archivos con sus hashes. Corrección del usuario en el medio, literal:
+> Espera, quiero trabajar por ramas, estás tomando el proyecto.
+
+→ Desde ahí todo el trabajo fue en ramas —`fix/suite-sin-node`, `fix/hallazgos-auditoria`, `docs/bitacora-l16-l18`— con PR y sin commits directos a `main`.
 
 **L15 (2026-11-29)** — Corrección del usuario, literal:
 > primero, no hay forma de volver a la version grande y segundo quiero que se vea no solo hasta lo seguro sino el segundo nivel, conlos colores correspondientes. dime que entendiste antes de hacerlo

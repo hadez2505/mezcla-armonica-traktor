@@ -534,7 +534,7 @@ tests/
   test_baseline_node.py     2 pruebas del contrato sin Node
   test_verificar_respaldo.py 5 pruebas del verificador de respaldo
 odd/
-  tasks/harmonic-live.md    especificación, tareas y bitácora (S1–S11, T0–T8, L1–L15)
+  tasks/harmonic-live.md    especificación, tareas y bitácora (S1–S11, T0–T8, L1–L18)
   backups/                  evidencia de la instalación del mod
 ```
 
