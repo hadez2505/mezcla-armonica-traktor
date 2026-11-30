@@ -11,6 +11,10 @@ Verifica, sin tocar nada más que archivos temporales:
 Uso:  python3 tests/baseline.py
 Sale con código 0 si todo pasa, 1 si algo falla.
 
+Node: la verificación de la página (S4) lo necesita. Sin node, esas verificaciones se
+omiten y la última línea lo dice; con MEZCLA_REQUIRE_NODE=1 la omisión es una falla
+(lo que corresponde en CI). MEZCLA_NODE apunta a otro binario.
+
 La implementación de referencia de acá es independiente: si la página y esto
 coinciden, las dos implementaciones están de acuerdo. Si divergen, una de las dos
 cambió las reglas y el número de no regresión se rompió.
@@ -18,6 +22,7 @@ cambió las reglas y el número de no regresión se rompió.
 import json
 import math
 import os
+import shutil
 import subprocess
 import sys
 
@@ -25,6 +30,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGE = os.path.join(ROOT, "src", "rueda-interactiva.html")
 GEN = os.path.join(ROOT, "tools", "gen_infografia_v2.py")
 DOCS = os.path.join(ROOT, "docs")
+
+# node es necesario para verificar la página (S4). MEZCLA_NODE permite apuntar a
+# otro binario, que es como las pruebas simulan que node no está.
+NODE = shutil.which(os.environ.get("MEZCLA_NODE") or "node")
+# En CI un node faltante tiene que ser una falla; en la máquina del DJ puede faltar
+# y la corrida tiene que decirlo en pantalla sin romperse.
+REQUIRE_NODE = os.environ.get("MEZCLA_REQUIRE_NODE") == "1"
 
 NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
 PC = {n: i for i, n in enumerate(NAMES)}
@@ -129,8 +141,13 @@ check("128 -> 135 BPM en cents (redondeado)", round(cents), 92)
 check("un semitono en porcentaje (redondeado)", round((2 ** (1 / 12) - 1) * 100, 2), 5.95)
 
 print("\nS4 · la página publicada coincide con la referencia")
+payload = None
 try:
-    out = subprocess.run(["node", os.path.join(ROOT, "tests", "page_engine.mjs"), "8A"],
+    if NODE is None:
+        # medio explícito para que el aviso de abajo sea el único camino:
+        # sin binario no se puede verificar la página
+        raise FileNotFoundError("node")
+    out = subprocess.run([NODE, os.path.join(ROOT, "tests", "page_engine.mjs"), "8A"],
                          capture_output=True, text=True, timeout=60)
     if out.returncode != 0:
         fails.append("page_engine")
@@ -179,8 +196,14 @@ try:
         check("evento vacío no cuenta", lv["newLoad"][4], False)
         check("tiempo tal cual (m:ss)", lv["tiempo"], ["0:00", "0:05", "0:59", "1:00", "1:23", "62:05"])
 except FileNotFoundError:
-    print("  OMITIDO  node no está en PATH: la verificación de la página corre sin fallar")
-    print("           (se ejecuta en este entorno de desarrollo; en la máquina del DJ puede faltar)")
+    if REQUIRE_NODE:
+        print("  FALLA  node no está en PATH y MEZCLA_REQUIRE_NODE=1")
+        print("         la página es donde vive la lógica armónica: sin node no se verifica nada")
+        print("         instalá Node 18+ o quitá MEZCLA_REQUIRE_NODE")
+        sys.exit(1)
+    print("  OMITIDO  node no está en PATH: la página NO se verifica")
+    print("           quedan sin probar S4, S4b, S4c, el puerto y el mini")
+    print("           (MEZCLA_REQUIRE_NODE=1 convierte esta omisión en una falla, como en CI)")
 
 print("\nS3 · el generador produce imágenes por tonalidad")
 for code in ("8A", "4A"):
@@ -199,18 +222,21 @@ for code in ("8A", "4A"):
         fails.append(f"generar {code}")
         print(f"  FALLA  generar {code}: {e}")
 
-check("puerto del receptor: 8080 por defecto y ?port= cuando se usa otro",
-      payload["live"]["puerto"], [8080, 8090, 9000, 8080, 8080])
+if payload is None:
+    print("\npuerto del receptor y mini: OMITIDOS (dependen de la página)")
+else:
+    check("puerto del receptor: 8080 por defecto y ?port= cuando se usa otro",
+          payload["live"]["puerto"], [8080, 8090, 9000, 8080, 8080])
 
-print("\nS11 · el mini elige los destinos por la regla clásica, no por notas compartidas")
-mini = payload["mini"]
-check("desde 8A: primero ±1 quinta, después la relativa", mini["desde8A"], ["7A", "9A", "8B"])
-check("desde 5A (Do menor): Fa m, Sol m, Mib M", mini["desde5A"], ["4A", "6A", "5B"])
-check("desde 1A", mini["desde1A"], ["2A", "12A", "1B"])
-check("nivel 2 desde 8A (±2 quintas y la paralela)", mini["nivel2_8A"], ["6A", "10A", "11B"])
-check("nivel 2 desde 5A", mini["nivel2_5A"], ["3A", "7A", "8B"])
-check("reglas: misma, ±1, relativa, ±2, paralela, diagonal, semitono, tritono",
-      mini["reglas"], [1, 2, 3, 4, 5, 6, 7, 7])
+    print("\nS11 · el mini elige los destinos por la regla clásica, no por notas compartidas")
+    mini = payload["mini"]
+    check("desde 8A: primero ±1 quinta, después la relativa", mini["desde8A"], ["7A", "9A", "8B"])
+    check("desde 5A (Do menor): Fa m, Sol m, Mib M", mini["desde5A"], ["4A", "6A", "5B"])
+    check("desde 1A", mini["desde1A"], ["2A", "12A", "1B"])
+    check("nivel 2 desde 8A (±2 quintas y la paralela)", mini["nivel2_8A"], ["6A", "10A", "11B"])
+    check("nivel 2 desde 5A", mini["nivel2_5A"], ["3A", "7A", "8B"])
+    check("reglas: misma, ±1, relativa, ±2, paralela, diagonal, semitono, tritono",
+          mini["reglas"], [1, 2, 3, 4, 5, 6, 7, 7])
 
 print("\nS5 · la investigación está en el repo")
 check("docs/investigacion.md existe", os.path.exists(os.path.join(DOCS, "investigacion.md")), True)
@@ -229,5 +255,8 @@ print()
 if fails:
     print(f"RESULTADO: {len(fails)} falla(s): {', '.join(fails)}")
     sys.exit(1)
+if payload is None:
+    print("RESULTADO: todo pasa, con la página SIN verificar (no hay node)")
+    sys.exit(0)
 print("RESULTADO: todo pasa")
 sys.exit(0)
