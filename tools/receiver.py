@@ -238,6 +238,9 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(raw.decode("utf-8")) if raw else {}
         except Exception:
             self.store.error()
+            # igual que el 403 y el 413: un rechazo no reusa la conexión, porque no
+            # hay garantía de que el cuerpo se haya consumido entero
+            self.close_connection = True
             self._send(400, b"bad json")
             return
 

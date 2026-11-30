@@ -262,6 +262,44 @@ class ReceiverTest(unittest.TestCase):
         finally:
             s.close()
 
+    def test_16_400_cierra_la_conexion(self):
+        """Un 400 tampoco puede dejar el socket reutilizable.
+
+        Mismo razonamiento que el 413: si la respuesta es un rechazo, la conexión
+        no se reusa, porque no hay garantía de que el cuerpo se haya consumido.
+        """
+        s = socket.create_connection(("127.0.0.1", self.port), timeout=10)
+        try:
+            cuerpo = b"{esto no es json"
+            cabecera = (b"POST /deckLoaded/A HTTP/1.1\r\nHost: 127.0.0.1\r\n"
+                        b"Content-Type: application/json\r\n"
+                        b"Content-Length: " + str(len(cuerpo)).encode() + b"\r\n\r\n")
+            s.sendall(cabecera + cuerpo)
+            respuesta = b""
+            while b"\r\n\r\n" not in respuesta:
+                trozo = s.recv(4096)
+                if not trozo:
+                    break
+                respuesta += trozo
+            cabeceras, _, cuerpo_resp = respuesta.partition(b"\r\n\r\n")
+            self.assertIn(b"400", cabeceras.split(b"\r\n")[0], cabeceras[:200])
+            largo = 0
+            for linea in cabeceras.split(b"\r\n"):
+                if linea.lower().startswith(b"content-length:"):
+                    largo = int(linea.split(b":")[1])
+            while len(cuerpo_resp) < largo:
+                trozo = s.recv(4096)
+                self.assertTrue(trozo, "el servidor cerró antes de terminar el cuerpo")
+                cuerpo_resp += trozo
+            s.settimeout(5)
+            try:
+                resto = s.recv(65536)
+            except socket.timeout:
+                self.fail("el servidor dejó la conexión abierta después del 400")
+            self.assertEqual(resto, b"", "se esperaba el cierre del socket tras el 400")
+        finally:
+            s.close()
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

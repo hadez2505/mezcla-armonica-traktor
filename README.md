@@ -598,13 +598,11 @@ Ordenadas por relación entre valor y esfuerzo. Cualquiera de estas es un buen p
    diseño quedó escrito en la spec.
 7. **Pruebas del DOM del mini**: hoy se verifica en el navegador a mano; los bloques puros sí
    tienen pruebas automáticas.
-8. **CI**: las pruebas no necesitan Traktor ni el mod, así que corren en un runner estándar.
-   Un workflow de GitHub Actions con `bash tests/run.sh` alcanza.
 
 ### Cómo retomar el proyecto
 
 El estado real no está en este README: está en `odd/tasks/harmonic-live.md`, que mantiene la
-especificación con sus `S#`, la tabla de tareas con commits y una bitácora (`L1`…`L15`) donde
+especificación con sus `S#`, la tabla de tareas con commits y una bitácora (`L1`…`L19`) donde
 cada corrección del usuario quedó textual, con su motivo. Si vas a tocar algo, leé ese archivo
 primero: dice qué se probó, qué se descartó y por qué.
 
