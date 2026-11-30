@@ -120,8 +120,9 @@ atrasado en lugar de acumular.
 - **Chrome, Edge o Firefox 151+**. La guía flotante usa Document Picture-in-Picture, que
   Safari no tiene (ni Safari 27): ahí la página abre una ventana normal y avisa que no
   quedará encima. El resto de la página funciona en cualquier navegador.
-- Opcional: **Node 18+** para la suite completa de pruebas, y **librsvg**
-  (`brew install librsvg`) sólo si vas a regenerar las infografías.
+- **Node 18+** para la suite de pruebas completa: `tests/page_engine.mjs` ejecuta el HTML
+  real. Sin Node, `tests/run.sh` falla; las 28 pruebas del receptor corren igual.
+- Opcional: **librsvg** (`brew install librsvg`) sólo si vas a regenerar las infografías.
 
 ---
 
