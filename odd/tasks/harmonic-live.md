@@ -57,6 +57,18 @@ Aceptación: con la red desconectada la app funciona igual.
 Backup de la carpeta D2 antes de tocar, script de desinstalación, y verificación de que Traktor compiló el mapping (Traktor descarta en silencio un mapping que no compila).
 Aceptación: desinstalar deja Traktor exactamente como estaba.
 
+**S11 · Modo mini flotante (guía sobre Traktor) — ⬜**
+Una ventana chica, siempre visible y sin estorbar, con lo mínimo para decidir la próxima mezcla.
+- Botón «mini» en la página. Abre una ventana flotante con **Document Picture-in-Picture** (Chrome/Edge 116+). Verificado en esta máquina: desde `file://` el contexto es seguro y `'documentPictureInPicture' in window` es `true` (Chrome 156).
+- Tamaño inicial ~280×200, redimensionable; el contenido se adapta al ancho, sin scroll.
+- Contenido mínimo: tonalidad del deck seguido en grande, los tres mejores candidatos con su tonalidad y la diferencia de tempo, y la relación con el otro deck.
+- Se actualiza con los mismos eventos del receptor: **no abre una segunda conexión**.
+- Si el navegador no soporta Document PiP, abre una ventana chica normal y avisa que no quedará encima.
+- Todo local, sin dependencias.
+Aceptación: con Traktor en ventana maximizada, el mini queda visible por encima y se actualiza al cargar un tema.
+
+**Supuesto a verificar (no confirmado):** macOS asigna a las apps en pantalla completa su propio Space, y ninguna ventana de otra app flota sobre él. Con Traktor en pantalla completa real habría que salir a ventana maximizada, o poner el mini en otra pantalla. Se verifica en T8 antes de dar la funcionalidad por buena.
+
 **Supuestos (marcados como supuestos, a verificar en T3)**
 - La adaptación a TP4 expone los mismos paths de propiedades que la versión de TP3.
 - La tonalidad de la biblioteca de merengue vive en la base de Traktor, no solo en tags externos.
@@ -75,6 +87,12 @@ Aceptación: desinstalar deja Traktor exactamente como estaba.
 | T5 | Conectar la página existente a la fuente en vivo | S6, S7, S8 | inline | **hecho** | pendiente de commit |
 | T6 | Orden por BPM contra master clock | S8 | inline | pendiente | — |
 | T7 | Empaquetado para bolo y desinstalador | S9, S10 | inline | pendiente | — |
+| T8 | Modo mini flotante sobre Traktor | S11 | inline | pendiente | — |
+
+**L13 (2026-11-29)** — Pedido nuevo del usuario, literal:
+> agrega algo mas a las especificaciones, necesito un modo, como decirlo, peque;o, que me permita ponerlo sobre el traktor de manera que si no tengo espacio, normalmente el traktos se pone a full pantalla, lo pueda poner sobre el traktor pero que no estorbe, y que me sirva de guia
+
+→ Se agrega **S11 · Modo mini flotante** y la tarea **T8**. Decisión técnica: Document Picture-in-Picture, que da una ventana flotante real con HTML propio sin instalar nada. Queda como supuesto a verificar si esa ventana flota sobre una app de macOS en pantalla completa (Space propio); si no, la salida es ventana maximizada o mini en otra pantalla.
 
 **L12 (2026-11-29)** — Decisión del usuario: no implementar por ahora el aviso por cents; queda **documentado** en `docs/investigacion.md` §7 (tempo, tono y cuantización de la etiqueta), con la tabla de fronteras, los tres puntos medidos en su Traktor y la consecuencia práctica (la etiqueta se desvía hasta medio semitono). Se registra como mejora pendiente: calcular el desvío en cents desde `tempo` y marcar la tonalidad como "cercana" pasando un umbral.
 
