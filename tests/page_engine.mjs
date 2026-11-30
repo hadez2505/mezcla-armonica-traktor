@@ -24,7 +24,7 @@ const T = new Function(theory + `
 `)()
 const L = new Function(liveCode + `
   return { parseCamelot, openKeyToCamelot, camelotFromEvent, normalizeBpm, tempoGap,
-           trackId, isNewLoad, fmtTime };
+           trackId, isNewLoad, fmtTime, receptorPort };
 `)()
 
 const ref = (process.argv[2] || '8A').trim().toUpperCase()
@@ -85,6 +85,7 @@ const live = {
     L.isNewLoad('Victimas|/a.mp3', {}),                                        // sin datos
   ],
   tiempo: [0, 5, 59.9, 60, 83.4, 3725].map(s => L.fmtTime(s)),
+  puerto: ['', '?port=8090', '?x=1&port=9000', '?port=abc', '?port=99999'].map(s => L.receptorPort(s)),
 }
 
 console.log(JSON.stringify({ ref, rows, live, mini }))

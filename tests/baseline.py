@@ -199,6 +199,9 @@ for code in ("8A", "4A"):
         fails.append(f"generar {code}")
         print(f"  FALLA  generar {code}: {e}")
 
+check("puerto del receptor: 8080 por defecto y ?port= cuando se usa otro",
+      payload["live"]["puerto"], [8080, 8090, 9000, 8080, 8080])
+
 print("\nS11 · el mini elige los destinos por la regla clásica, no por notas compartidas")
 mini = payload["mini"]
 check("desde 8A: primero ±1 quinta, después la relativa", mini["desde8A"], ["7A", "9A", "8B"])
