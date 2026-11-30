@@ -199,6 +199,14 @@ for code in ("8A", "4A"):
         fails.append(f"generar {code}")
         print(f"  FALLA  generar {code}: {e}")
 
+print("\nS11 · el mini elige los destinos por la regla clásica, no por notas compartidas")
+mini = payload["mini"]
+check("desde 8A: primero ±1 quinta, después la relativa", mini["desde8A"], ["7A", "9A", "8B"])
+check("desde 5A (Do menor): Fa m, Sol m, Mib M", mini["desde5A"], ["4A", "6A", "5B"])
+check("desde 1A", mini["desde1A"], ["2A", "12A", "1B"])
+check("reglas: misma, ±1, relativa, ±2, paralela, diagonal, semitono, tritono",
+      mini["reglas"], [1, 2, 3, 4, 5, 6, 7, 7])
+
 print("\nS5 · la investigación está en el repo")
 check("docs/investigacion.md existe", os.path.exists(os.path.join(DOCS, "investigacion.md")), True)
 pagina = open(PAGE, encoding="utf-8").read()

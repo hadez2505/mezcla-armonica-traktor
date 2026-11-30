@@ -88,7 +88,13 @@ Aceptación: con Traktor en ventana maximizada, el mini queda visible por encima
 | T5 | Conectar la página existente a la fuente en vivo | S6, S7, S8 | inline | **hecho** | pendiente de commit |
 | T6 | Orden por BPM contra master clock | S8 | inline | **descartada** (S8 sin efecto) | — |
 | T7 | Empaquetado para bolo y desinstalador | S9, S10 | inline | pendiente | — |
-| T8 | Modo mini flotante sobre Traktor | S11 | inline | pendiente | — |
+| T8 | Modo mini flotante sobre Traktor | S11 | inline | **hecha** (flotante verificado; falta probar sobre pantalla completa de macOS) | — |
+
+**T8 hecha (2026-11-29)** — El botón «mini» abre una ventana flotante real con Document Picture-in-Picture (verificado en Chrome 156: `documentPictureInPicture.window` existe y `MINI.flotante === true`). Contenido probado con una carga real del deck B (Give Me Everything, 5A, 129 bpm): el mini mostró `deck B`, `5A`, `129 bpm · 0:00 / 4:26` y los destinos `4A, 6A, 5B`, que es exactamente Fa menor, Sol menor y Mib mayor desde Do menor. Se actualiza con los mismos eventos: no abre una segunda conexión.
+
+Al elegir los tres destinos apareció un error propio que valía la pena: ordenaba por notas compartidas, y así la diagonal (9B, 6/7) le ganaba a la relativa (8B, 7/7) porque el desempate era el semitono del bajo. Se reemplazó por el orden clásico —misma key, ±1 quinta, relativa, ±2, paralela, diagonal, resto— en `reglaDeMezcla()`, que ahora es una función pura con pruebas: desde 8A sugiere 7A, 9A, 8B; desde 5A, 4A, 6A, 5B.
+
+**Queda sin verificar** lo anotado en S11: si la ventana flota sobre Traktor en pantalla completa de macOS (Space propio). No se puede probar sin una app en pantalla completa; el usuario tiene que confirmarlo.
 
 **L14 (2026-11-29)** — Decisión del usuario, literal:
 > no lo hagamos

@@ -53,6 +53,9 @@
               padding:6px 9px;width:92px;font:inherit}
   .calc output{color:var(--ink);font-weight:700}
   footer{margin-top:26px;color:var(--mut);font-size:12px;border-top:1px solid var(--rule);padding-top:12px}
+  .mini-btn{background:var(--lime);color:#0B0B0C;border:0;border-radius:9px;padding:7px 13px;
+            font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+  .mini-btn:hover{filter:brightness(1.1)}
   .live{display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:var(--panel);
          border:1px solid var(--rule);border-radius:12px;padding:11px 16px;margin-bottom:18px;font-size:13px}
   .live .dot{width:9px;height:9px;border-radius:50%;background:#E0453E;flex:none}
@@ -83,6 +86,7 @@
     </div>
     <div class="ctrl">
       <span>Notación</span>
+      <button class="mini-btn" id="mini">mini</button>
       <div class="seg" id="nota">
         <button data-n="camelot" aria-pressed="true">Camelot</button>
         <button data-n="open" aria-pressed="false">Open Key</button>
@@ -241,6 +245,40 @@ function tempoGap(a, b){
   return best;
 }
 
+// Orden clásico de seguridad: 1 misma key · 2 ±1 quinta · 3 relativa · 4 ±2 quintas
+// · 5 paralela (±1 semitono) · 6 diagonal · 7 el resto (tritono).
+function reglaDeMezcla(ref, cand){
+  if (!ref || !cand) return 9;
+  const dist = Math.min(Math.abs(cand.n - ref.n), 12 - Math.abs(cand.n - ref.n));
+  const mismaLetra = cand.l === ref.l;
+  const semi = signed(tonic(cand.n, cand.l) - tonic(ref.n, ref.l));
+  if (dist === 0 && mismaLetra) return 1;          // misma key
+  if (dist === 1 && mismaLetra) return 2;          // ±1 quinta
+  if (dist === 0 && !mismaLetra) return 3;         // relativa (comparte las 7 notas)
+  if (dist === 2 && mismaLetra) return 4;          // ±2 quintas
+  if (semi === 0 && !mismaLetra) return 5;         // paralela: misma tónica, otro modo
+  if (dist === 1 && !mismaLetra) return 6;         // diagonal (±1 con cambio de modo)
+  return 7;                                        // tritono, semitono, el resto
+}
+
+// Los destinos del nivel "conviene siempre", del más seguro al menos
+function mejoresDestinos(ref, cuantos){
+  const RA = scale(ref.n, ref.l);
+  const filas = [];
+  for (let n = 1; n <= 12; n++){
+    for (const l of ['A','B']){
+      if (n === ref.n && l === ref.l) continue;
+      const shared = [...scale(n, l)].filter(x => RA.has(x)).length;
+      const semi = signed(tonic(n, l) - tonic(ref.n, ref.l));
+      if (tier(shared, semi) === 1){
+        filas.push({n, l, shared, semi, regla: reglaDeMezcla(ref, {n, l})});
+      }
+    }
+  }
+  filas.sort((a, b) => a.regla - b.regla || Math.abs(a.semi) - Math.abs(b.semi) || a.n - b.n);
+  return filas.slice(0, cuantos || 3);
+}
+
 /* ---------- estado ---------- */
 let state = { ref:{n:8,l:'A'}, notation:'camelot', sel:null };
 const LIVE = { on:false, mode:'auto', sig:null, lastMode:'auto',
@@ -383,6 +421,7 @@ function render(){
   document.getElementById('h1ref').textContent = c;
   document.getElementById('mref').textContent = c;
   drawWheel(); renderTiers(); renderSteps(); renderCalc(); liveRender();
+  fillMini(MINI.doc);
 }
 
 /* ---------- en vivo: render y conexión ---------- */
@@ -497,6 +536,88 @@ function liveConnect(){
   es.onmessage = m => { try { liveEvent(JSON.parse(m.data)); } catch(e){} };
 }
 
+/* ---------- mini flotante (S11) ---------- */
+// Una ventana chica con lo mínimo para decidir, pensada para quedar encima de Traktor.
+// Document Picture-in-Picture da una ventana flotante real; si no está, se abre una
+// ventana normal (que no queda siempre arriba) y se avisa.
+const MINI = { win:null, doc:null, flotante:false };
+
+const MINI_CSS = `
+  *{box-sizing:border-box;margin:0}
+  body{background:#0B0B0C;color:#F2F2EF;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;
+       padding:10px 12px;overflow:hidden}
+  .top{display:flex;justify-content:space-between;align-items:center;font-size:11px;
+       letter-spacing:1.5px;text-transform:uppercase;color:#8A8A8F}
+  .dot{width:8px;height:8px;border-radius:50%;background:#E0453E}
+  .dot.on{background:#7CD44A}
+  .key{font-size:54px;font-weight:700;line-height:1;color:#D4FF3A;margin:4px 0 2px}
+  .meta{font-size:12px;color:#B9B9B4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cands{display:flex;gap:6px;margin-top:9px}
+  .c{flex:1;text-align:center;background:#151517;border:1px solid #2A2A2E;border-radius:7px;
+     padding:5px 0;font-size:15px;font-weight:700}
+  .rel{margin-top:9px;font-size:11.5px;color:#8A8A8F}
+  .rel b{color:#F2F2EF}
+  .nota{margin-top:6px;font-size:10px;color:#E0453E}
+`;
+
+function miniSkeleton(){
+  return `<div class="top"><span id="mDeck">—</span><span class="dot" id="mDot"></span></div>
+    <div class="key" id="mKey">—</div>
+    <div class="meta" id="mMeta"></div>
+    <div class="cands" id="mCands"></div>
+    <div class="rel" id="mRel"></div>
+    <div class="nota" id="mNota"></div>`;
+}
+
+function buildMini(doc){
+  doc.title = 'mezcla-live · mini';
+  const st = doc.createElement('style');
+  st.textContent = MINI_CSS;
+  doc.head.appendChild(st);
+  doc.body.innerHTML = miniSkeleton();
+}
+
+function fillMini(doc){
+  if (!doc) return;
+  const g = id => doc.getElementById(id);
+  if (!g('mDeck')) return;
+  const act = activeDeck();
+  const x = act && LIVE.decks[act];
+  g('mDeck').textContent = act ? `deck ${act}` : 'sin deck';
+  g('mDot').className = 'dot' + (LIVE.on ? ' on' : '');
+  g('mKey').textContent = (x && x.key) ? `${x.key.aprox ? '~' : ''}${code(x.key.n, x.key.l)}` : '—';
+  g('mMeta').textContent = x && x.bpm
+    ? `${Math.round(x.bpm.base)} bpm · ${fmtTime(x.elapsed || 0)} / ${x.length ? fmtTime(x.length) : '—'}`
+    : '';
+  g('mCands').innerHTML = mejoresDestinos(state.ref, 3)
+    .map(r => `<span class="c">${code(r.n, r.l)}</span>`).join('');
+  const other = act === 'A' ? 'B' : 'A';
+  const o = LIVE.decks[other];
+  g('mRel').innerHTML = (o && o.key)
+    ? `deck ${other} ${o.key.n}${o.key.l} → <b>${relationshipTo(state.ref, o.key).name}</b>`
+    : '';
+  g('mNota').textContent = MINI.flotante ? '' : 'esta ventana no queda siempre arriba';
+}
+
+async function openMini(){
+  if (MINI.win && !MINI.win.closed){ MINI.win.focus(); return; }
+  let win = null, flotante = false;
+  if ('documentPictureInPicture' in window){
+    try {
+      win = await documentPictureInPicture.requestWindow({width: 300, height: 215});
+      flotante = true;
+    } catch(e){ win = null; }
+  }
+  if (!win){
+    win = window.open('', 'mezcla-mini', 'width=300,height=215');
+  }
+  if (!win) return;
+  MINI.win = win; MINI.doc = win.document; MINI.flotante = flotante;
+  buildMini(MINI.doc);
+  fillMini(MINI.doc);
+  win.addEventListener('pagehide', () => { MINI.win = null; MINI.doc = null; });
+}
+
 /* ---------- controles ---------- */
 document.querySelectorAll('#nota button').forEach(b=>{
   b.addEventListener('click', ()=>{
@@ -506,6 +627,7 @@ document.querySelectorAll('#nota button').forEach(b=>{
     render();
   });
 });
+document.getElementById('mini').addEventListener('click', openMini);
 document.getElementById('follow').addEventListener('click', ()=>{
   if (LIVE.mode === 'manual'){
     LIVE.mode = LIVE.lastMode || 'auto';        // vuelve al modo anterior
