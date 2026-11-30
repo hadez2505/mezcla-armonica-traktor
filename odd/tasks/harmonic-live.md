@@ -87,15 +87,15 @@ Lo que queda disponible, sin decidir todavía:
 
 | ID | Tarea | Specs | Ruta | Estado | Commit |
 |----|-------|-------|------|--------|--------|
-| T0 | Pruebas iniciales de la base construida: motor, veredicto, notaciones, página y generador | S1–S5 | inline | **hecho** | `588b1ec` |
-| T1 | Scaffold del repo y migración de lo construido | S1–S5 | inline | **hecho** | `588b1ec` |
-| T2 | Receptor HTTP local que registra los POST de Traktor y los publica por SSE | S6 | inline | **hecho** | `f801008` |
-| T3 | Instalar el mod QML en TP4 y verificar eventos reales de la biblioteca | S6, S10 | inline | **hecho** | `4b80b9b` + instalación del 2026-11-29 18:02 |
+| T0 | Pruebas iniciales de la base construida: motor, veredicto, notaciones, página y generador | S1–S5 | inline | **hecho** | `d11c7db` |
+| T1 | Scaffold del repo y migración de lo construido | S1–S5 | inline | **hecho** | `d11c7db` |
+| T2 | Receptor HTTP local que registra los POST de Traktor y los publica por SSE | S6 | inline | **hecho** | `ad95949` |
+| T3 | Instalar el mod QML en TP4 y verificar eventos reales de la biblioteca | S6, S10 | inline | **hecho** | `0f383c1` + instalación del 2026-11-29 18:02 |
 | T4 | Puente receptor → página (SSE con CORS local) | S6, S9 | inline | **hecho** | ver T5 |
-| T5 | Conectar la página existente a la fuente en vivo | S6, S7, S8 | inline | **hecho** | `c2c8bfb` + `4c20497` + `f99da55` |
+| T5 | Conectar la página existente a la fuente en vivo | S6, S7, S8 | inline | **hecho** | `4c63926` + `e77dbd4` + `dffc60c` |
 | T6 | Orden por BPM contra master clock | S8 | inline | **descartada** (S8 sin efecto) | — |
 | T7 | Empaquetado para bolo y desinstalador | S9, S10 | inline | **hecha** | — |
-| T8 | Modo mini flotante sobre Traktor | S11 | inline | **hecha** (ventana compacta sí; encima de Traktor no, verificado por el usuario) | `bc51dd6`, `1bab9cf` |
+| T8 | Modo mini flotante sobre Traktor | S11 | inline | **hecha** (ventana compacta sí; encima de Traktor no, verificado por el usuario) | `ba8e95d`, `858b77c` |
 
 **T7 hecha (2026-11-29)** — Dos comandos, en la raíz y en `tools/`:
 
@@ -238,11 +238,11 @@ RESULTADO: todo pasa (exit 0)
 Verificación de compatibilidad estructural: el `D2.qml` del mod tiene las mismas 187 líneas de código que el `D2.qml` stock de este 4.5.1, más `import "./Api"` y `ApiModule {}`. No reemplaza nada de la versión instalada.
 El instalador del repo no sirve tal cual: detecta `.../Traktor Pro 4/Traktor.app` y acá la app es `Traktor Pro 4.app`. Se escribió `tools/install-traktor-mod.sh`, que detecta la ruta real, baja el mod en el commit `8a5ca2c`, valida con el validador del repo (`checked 7 files, no structural faults`) y verifica la copia con `cmp`. Dry run pasado. La copia necesita sudo (destino root:wheel).
 
-**L7 (2026-11-29)** — T2 implementado y verificado. Stack elegido por el usuario tras la comparación: Python stdlib (sin dependencias) y SSE en vez de WebSocket, porque el flujo es de una sola dirección y así la página sigue siendo un archivo sin dependencias. Latencia medida p99 = 16 µs, muy por debajo del umbral de 5 ms fijado como criterio. Commit `f801008`.
+**L7 (2026-11-29)** — T2 implementado y verificado. Stack elegido por el usuario tras la comparación: Python stdlib (sin dependencias) y SSE en vez de WebSocket, porque el flujo es de una sola dirección y así la página sigue siendo un archivo sin dependencias. Latencia medida p99 = 16 µs, muy por debajo del umbral de 5 ms fijado como criterio. Commit `ad95949`.
 
-**L6 (2026-11-29)** — Identidad de git y primeros commits. El usuario dio: nombre `hadez`, correo `hadez@users.noreply.github.com`. Se configuró **solo en este repo** (`git config user.name/user.email`), no globalmente, para no tocar el resto de la máquina; promoverlo a global es una línea cuando haga falta.
-- `588b1ec` — scaffold: 19 archivos, 2.796 líneas (página, generadores, investigación, imágenes, specs, pruebas).
-- `e74d651` — corrección encontrada al commitear: el generador escribía las imágenes junto al script, así que las corridas de prueba dejaban `.svg` sueltos en `tools/` y `baseline.py` validaba una copia vieja de `docs/` (falso positivo). Ahora escribe en `docs/` y la prueba exige archivo recién generado y `tools/` limpio.
+**L6 (2026-11-29)** — Identidad de git y primeros commits. El usuario dio nombre y correo. Se configuró **solo en este repo** (`git config user.name/user.email`), no globalmente, para no tocar el resto de la máquina. Antes de publicar se cambió el correo a un `@users.noreply.github.com` y se reescribió el historial, porque el correo de cada commit se publica con el repo.
+- `d11c7db` — scaffold: 19 archivos, 2.796 líneas (página, generadores, investigación, imágenes, specs, pruebas).
+- `950e805` — corrección encontrada al commitear: el generador escribía las imágenes junto al script, así que las corridas de prueba dejaban `.svg` sueltos en `tools/` y `baseline.py` validaba una copia vieja de `docs/` (falso positivo). Ahora escribe en `docs/` y la prueba exige archivo recién generado y `tools/` limpio.
 
 **L5 (2026-11-29)** — Verificación de T0 ejecutada: `python3 tests/baseline.py` → 28 comprobaciones, todas ok, exit 0. Se crearon `tests/baseline.py` y `tests/page_engine.mjs`, que corre la teoría del HTML real en Node y la compara contra una implementación independiente en Python.
 
