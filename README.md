@@ -438,7 +438,7 @@ concretos de la biblioteca— se evaluó y el usuario decidió no hacerla.
 bash tests/run.sh                                       # todo
 python3 tests/baseline.py                               # 68 verificaciones de la base y la página
 MEZCLA_REQUIRE_NODE=1 bash tests/run.sh                 # sin Node falla en vez de omitir (CI)
-python3 -m unittest discover -s tests -p 'test_*.py'    # 36 pruebas de unidad
+python3 -m unittest discover -s tests -p 'test_*.py'    # 44 pruebas de unidad
 ```
 
 Qué cubren, y por qué así:
@@ -463,6 +463,10 @@ Qué cubren, y por qué así:
 - **El verificador de respaldo**: un respaldo íntegro pasa, uno con un archivo alterado o
   faltante falla nombrando el archivo. Es lo que impide restaurar corrupción como si fuera el
   original.
+- **Que el repo no vuelva a filtrar datos personales.** El repo es público y un correo y las
+  rutas `/Users/<usuario>` se filtraron una vez: `tests/test_privacidad.py` falla si un archivo
+  versionado trae un correo que no sea de GitHub, una ruta de usuario real, o si el correo
+  personal aparece en los metadatos de algún commit.
 
 ---
 
@@ -536,6 +540,7 @@ tests/
   test_check_qml.py         14 pruebas del validador
   test_baseline_node.py     2 pruebas del contrato sin Node
   test_verificar_respaldo.py 5 pruebas del verificador de respaldo
+  test_privacidad.py        8 pruebas de la guardia de privacidad
 odd/
   tasks/harmonic-live.md    especificación, tareas y bitácora (S1–S11, T0–T8, L1–L18)
   backups/                  evidencia de la instalación del mod
@@ -596,7 +601,7 @@ primero: dice qué se probó, qué se descartó y por qué.
 Para verificar el estado en un minuto:
 
 ```bash
-bash tests/run.sh                      # 104 verificaciones (67 si no hay Node)
+bash tests/run.sh                      # 112 verificaciones (75 si no hay Node)
 curl -s localhost:8080/health          # receptor arriba
 curl -s localhost:8080/stats | head -c 400
 ```
