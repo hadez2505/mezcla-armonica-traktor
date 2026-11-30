@@ -8,26 +8,66 @@
 #
 # Uso:  bash tools/uninstall-traktor-mod.sh --dry-run    (no toca nada, sólo informa)
 #       bash tools/uninstall-traktor-mod.sh              (pide sudo)
+#       bash tools/uninstall-traktor-mod.sh --backup ~/Backups/mezcla-live/T3-20261129-1744
+#             (respaldo en otra ruta: por defecto usa el T3-* más nuevo de
+#              ~/Backups/mezcla-live, o MEZCLA_BACKUP_ROOT si está definida)
 set -euo pipefail
 
+die() { echo "ABORTA: $*" >&2; exit 1; }
+
 DRY=0
-[ "${1:-}" = "--dry-run" ] && DRY=1
+BACKUP_ROOT="${MEZCLA_BACKUP_ROOT:-$HOME/Backups/mezcla-live}"
+BACKUP_DIR=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --dry-run) DRY=1 ;;
+    --backup)
+      shift
+      BACKUP_DIR="${1:-}"
+      [ -n "$BACKUP_DIR" ] || die "--backup necesita una ruta"
+      ;;
+    *) die "opción desconocida: $1 (acepta --dry-run y --backup <ruta>)" ;;
+  esac
+  shift
+done
 
 cd "$(dirname "$0")/.." || exit 2
 ROOT="$PWD"
 LOG_DIR="$ROOT/odd/backups"
 mkdir -p "$LOG_DIR"
 
-die() { echo "ABORTA: $*" >&2; exit 1; }
-
 if pgrep -f "Traktor Pro 4.app/Contents/MacOS/Traktor Pro 4" >/dev/null 2>&1; then
   die "Traktor está corriendo. Cerralo y volvé a intentar."
 fi
 
-BK=$(ls -d "$HOME"/Backups/mezcla-live/T3-* 2>/dev/null | tail -1)
-[ -n "$BK" ] && [ -d "$BK/qml-CSI/D2" ] || die "no encuentro el backup en ~/Backups/mezcla-live/ (se necesita la carpeta qml-CSI/D2)"
+BK=""
+if [ -n "$BACKUP_DIR" ]; then
+  BK="$BACKUP_DIR"
+else
+  # `|| true`: sin respaldos, ls sale 1 y con pipefail + set -e el script moriría
+  # en silencio en vez de dar el mensaje de abajo
+  BK=$(ls -d "$BACKUP_ROOT"/T3-* 2>/dev/null | tail -1) || true
+fi
+if [ -z "$BK" ] || [ ! -d "$BK/qml-CSI/D2" ]; then
+  die "no encuentro el respaldo (se necesita <ruta>/qml-CSI/D2).
+       Busqué: ${BACKUP_DIR:-$BACKUP_ROOT/T3-*}
+       Pasá --backup <ruta> o creá el respaldo como explica el README, Instalación paso 1."
+fi
 ORIGEN="$BK/qml-CSI/D2"
 echo "origen: $ORIGEN"
+
+# Antes de restaurar hay que probar que el respaldo ES el original, no sólo que la copia
+# salga igual a él. El `cmp` del final compara destino contra este mismo ORIGEN: si el
+# respaldo estuviera corrupto, restauraría corrupción y la verificación pasaría.
+MANIFEST="$BK/manifest-CSI.sha256"
+if [ ! -f "$MANIFEST" ]; then
+  die "el respaldo no tiene manifest-CSI.sha256 ($MANIFEST).
+       Sin el manifiesto no puedo probar que ese respaldo sea el original del D2.
+       Restaurá a mano desde un respaldo verificado, o generá el manifiesto antes."
+fi
+echo "verificando el respaldo contra el manifiesto ..."
+bash "$ROOT/tools/verificar-respaldo.sh" "$MANIFEST" "$BK/qml-CSI" \
+  || die "el respaldo NO coincide con el manifiesto: no restauro nada"
 
 CSI=""
 for cand in \
@@ -74,7 +114,7 @@ fi
 
 # ---------- restaurar ----------
 STAMP=$(date +%Y%m%d-%H%M%S)
-RESPALDO_ANTES="$HOME/Backups/mezcla-live/uninstall-$STAMP"
+RESPALDO_ANTES="$BACKUP_ROOT/uninstall-$STAMP"
 mkdir -p "$RESPALDO_ANTES"
 cp -R "$TARGET" "$RESPALDO_ANTES/D2-mod" || die "no pude respaldar el D2 actual"
 echo "respaldo del mod actual: $RESPALDO_ANTES/D2-mod"
