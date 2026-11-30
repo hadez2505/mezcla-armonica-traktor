@@ -70,7 +70,12 @@ Una ventana chica, siempre visible y sin estorbar, con lo mínimo para decidir l
 - Todo local, sin dependencias.
 Aceptación: con Traktor en ventana maximizada, el mini queda visible por encima y se actualiza al cargar un tema.
 
-**Supuesto a verificar (no confirmado):** macOS asigna a las apps en pantalla completa su propio Space, y ninguna ventana de otra app flota sobre él. Con Traktor en pantalla completa real habría que salir a ventana maximizada, o poner el mini en otra pantalla. Se verifica en T8 antes de dar la funcionalidad por buena.
+**Verificado y NO cumple el objetivo (2026-11-29, por el usuario en macOS 27.2.1):** la ventana flotante **no queda encima de Traktor en el Mac**, ni con Traktor maximizado ni en pantalla completa. La ventana de Document Picture-in-Picture existe y funciona como ventana compacta, pero el sistema no la mantiene por encima de otra app. O sea: el mini **no cumple** hoy el «ponelo sobre Traktor y que no estorbe».
+
+Lo que queda disponible, sin decidir todavía:
+- segunda pantalla (por ejemplo un iPad con Sidecar) y el mini ahí;
+- dejarlo detrás y traerlo con Cmd+Tab cuando haga falta;
+- un panel nativo siempre-arriba, que es una app de macOS aparte y otro trabajo.
 
 **Supuestos (marcados como supuestos, a verificar en T3)**
 - La adaptación a TP4 expone los mismos paths de propiedades que la versión de TP3.
@@ -89,8 +94,15 @@ Aceptación: con Traktor en ventana maximizada, el mini queda visible por encima
 | T4 | Puente receptor → página (SSE con CORS local) | S6, S9 | inline | **hecho** | ver T5 |
 | T5 | Conectar la página existente a la fuente en vivo | S6, S7, S8 | inline | **hecho** | pendiente de commit |
 | T6 | Orden por BPM contra master clock | S8 | inline | **descartada** (S8 sin efecto) | — |
-| T7 | Empaquetado para bolo y desinstalador | S9, S10 | inline | pendiente | — |
+| T7 | Empaquetado para bolo y desinstalador | S9, S10 | inline | **hecha** | — |
 | T8 | Modo mini flotante sobre Traktor | S11 | inline | **hecha** (flotante verificado; falta probar sobre pantalla completa de macOS) | — |
+
+**T7 hecha (2026-11-29)** — Dos comandos, en la raíz y en `tools/`:
+
+- `./mezcla-live.sh` — levanta el receptor si no está corriendo (idempotente: si `/health` responde, no arranca otro), avisa si el puerto está ocupado por otra cosa, y abre la página en Chrome o Edge (los únicos con Document PiP). `--sin-abrir` deja el receptor listo sin tocar ventanas. Verificado en los dos caminos: con el receptor ya arriba y en frío (puerto 8099, apagado después).
+- `tools/uninstall-traktor-mod.sh` — restaura el D2 original **desde el backup externo verificado**, no desde el `D2.stock-backup` del bundle (ese lo creó el instalador del repo y no tiene hashes). Respeta el guardia de Traktor cerrado y verifica cada archivo con `cmp` contra el original. Probado: con Traktor abierto se niega; con el guardia simulado, el `--dry-run` informa **1 archivo distinto y 8 sobrantes**, que son exactamente los 9 que instaló T3.
+
+**Portabilidad**: el receptor (Python stdlib) y la página son independientes del sistema. Lo específico de cada SO es cómo se abre la ventana del navegador; está aislado en `abrir_pagina()`, con rama para macOS, Linux y un mensaje con la dirección para el resto. Para Windows haría falta un `.bat` equivalente (Traktor también corre ahí) y otra ruta de instalación del QML; no está escrito.
 
 **L15 (2026-11-29)** — Corrección del usuario, literal:
 > primero, no hay forma de volver a la version grande y segundo quiero que se vea no solo hasta lo seguro sino el segundo nivel, conlos colores correspondientes. dime que entendiste antes de hacerlo

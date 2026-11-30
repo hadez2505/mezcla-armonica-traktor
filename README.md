@@ -28,12 +28,40 @@ reglas del veredicto, notaciones, el generador y —lo importante— la página 
 cuyo bloque de teoría se ejecuta en Node (`tests/page_engine.mjs`) y se compara
 contra una implementación independiente. Sale con código 0 si todo pasa.
 
+## Arrancar todo (T7)
+
+    ./mezcla-live.sh
+
+Levanta el receptor si no está corriendo y abre la página en Chrome o Edge. Si el receptor
+ya estaba arriba, no arranca otro. `--sin-abrir` deja el receptor listo sin tocar ventanas.
+
+Para apagar sólo el receptor, matá el proceso de `tools/receiver.py` (el lanzador imprime
+el comando al terminar).
+
 ## Modo en vivo (T5)
 
 Con el receptor corriendo, la página sigue sola el deck cargado en Traktor:
 
     python3 tools/receiver.py --port 8080
     open src/rueda-interactiva.html
+
+## Modo mini (T8)
+
+El botón «mini» abre una ventana compacta con la tonalidad del deck en grande, el tiempo,
+tres destinos del nivel 1 (verde) y tres del nivel 2 (ámbar), y la relación con el otro deck.
+El mismo botón la cierra; la ventana también tiene una ×.
+
+**Límite conocido**: en macOS la ventana no queda por encima de Traktor, ni maximizado ni
+en pantalla completa. Es una ventana más: sirve en una segunda pantalla, o detrás, trayéndola
+con Cmd+Tab.
+
+## Desinstalar el mod (T7)
+
+    bash tools/uninstall-traktor-mod.sh --dry-run   # informa, no toca nada
+    bash tools/uninstall-traktor-mod.sh             # pide sudo
+
+Restaura el D2 original desde el backup externo verificado (no desde el `D2.stock-backup`
+del bundle) y verifica archivo por archivo. Exige Traktor cerrado.
 
 La barra superior muestra estado de conexión, el tema y la tonalidad de cada deck, y el
 veredicto entre el deck que estás siguiendo y el otro. Un clic en la rueda pasa a modo manual;
