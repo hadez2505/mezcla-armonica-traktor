@@ -26,7 +26,7 @@ nada sale a internet.
 13. [Estructura del repositorio](#estructura-del-repositorio)
 14. [Portar a Windows](#portar-a-windows)
 15. [Limitaciones conocidas y cómo seguir](#limitaciones-conocidas-y-cómo-seguir)
-16. [Créditos y licencias](#créditos-y-licencias)
+16. [Créditos y licencias](#créditos-y-licencias) — atribuciones completas en [CREDITS.md](CREDITS.md)
 
 ---
 
@@ -581,4 +581,5 @@ y sus términos. Resumen:
   hay afiliación ni respaldo.
 - La teoría se apoya en el manual de Traktor, la guía de Mixed In Key, la tesis de Faraldo
   (UPF), MIREX y la literatura sobre banda crítica; las URLs están en `docs/investigacion.md` §10.
-- El código propio **no tiene licencia declarada todavía**: si lo vas a reusar, abrí un issue.
+- El código propio está bajo **MIT**: ver [`LICENSE`](LICENSE). Podés usarlo, modificarlo y
+  redistribuirlo manteniendo el aviso de copyright.
