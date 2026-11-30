@@ -50,8 +50,17 @@ igual: sólo leía archivos.
 
 **Medio — el payload incluye la ruta completa del archivo.** `/deckLoaded` manda
 `file_path`, o sea el árbol de carpetas donde vive la música. Cualquier proceso local que
-escuche o lea el puerto 8080 conoce esa ruta. Mitigación aplicada: el instalador aborta si ya
-hay algo escuchando en 8080, y el receptor se ata a 127.0.0.1.
+escuche o lea el puerto 8080 conoce esa ruta.
+
+**Medio — el feed viaja en claro y sin autenticación por loopback.** El receptor se ata a
+`127.0.0.1`, y eso frena el acceso **desde la red**, pero no aísla del resto de la máquina:
+loopback es compartido, así que otro proceso —o otra cuenta de usuario de esa Mac— puede
+conectarse al 8080, o atarse primero, y recibir el feed completo: título, artista, ruta del
+archivo, nombres de hotcues, BPM y tonalidad, en tiempo real. El mod no puede mandar un token
+sin editar `ApiClient.js`, así que esto **no se arregla del lado del receptor**. Aceptado con la
+superficie acotada: no es explotable desde internet y requiere que ya haya algo corriendo en la
+máquina. El instalador sigue abortando si el 8080 está ocupado, porque en ese caso los eventos
+se perderían o irían a otro proceso.
 
 **Medio — la firma de la app deja de verificar.** Se modifica un recurso dentro de un bundle
 firmado con Developer ID y hardened runtime. El binario no se toca, así que Traktor sigue
@@ -62,6 +71,12 @@ verificable.
 **Medio — el paso con sudo.** El destino es root:wheel. El comando peligroso de toda la
 operación no es la copia sino el `rm -rf` de la desinstalación. Mitigación: el instalador
 calcula la ruta y la valida contra el patrón `*/qml/CSI/D2` antes de sugerir nada.
+
+**Resuelto — la cadena de custodia del mod.** El instalador clonaba el repositorio en `.cache/`
+y copiaba lo que hubiera ahí: una edición local sobrevivía al `git checkout` del mismo commit y
+se instalaba. Ahora el mod está vendorizado en `vendor/1a2n-track-id/`, extraído con
+`git archive` del commit auditado, con `MANIFEST.sha256` que el instalador comprueba con
+`shasum -c` antes de copiar. Instalar ya no usa red.
 
 **Resuelto en T5 — CORS con lista blanca.** La página necesita leer el stream desde `file://`,
 así que el receptor ya manda `Access-Control-Allow-Origin`, pero sólo cuando el origen es
@@ -76,5 +91,7 @@ claves ni tokens.
 
 ## Veredicto
 
-Se instala. La superficie de riesgo está acotada a tres cosas concretas y todas tienen
-mitigación aplicada: el puerto local, la firma del bundle y el paso con sudo.
+Se instala. La superficie de riesgo está acotada a tres cosas: el puerto local, la firma del
+bundle y el paso con `sudo`. La firma y el `sudo` tienen mitigación aplicada; el puerto local
+tiene **mitigación parcial** —cierra el acceso desde la red, no el de otros procesos de la
+misma máquina— y se acepta así, con el alcance escrito arriba.

@@ -131,7 +131,8 @@ audio, portadas ni metadatos de terceros.
 Para que no queden dudas de lo que este repositorio contiene:
 
 - **Ningún fragmento de código de terceros** en la página, el receptor o los scripts. El único
-  código ajeno es el mod QML, que no se versiona.
+  código ajeno es el mod QML, que se versiona **sin modificar** en `vendor/1a2n-track-id/` con su
+  licencia (MIT) y su manifiesto de hashes.
 - **Ningún texto, tabla ni gráfico de Mixed In Key, Native Instruments ni de los blogs citados.**
   La teoría está reescrita; las tablas de este repositorio se calcularon con código propio
   (`tools/gen_infografia_v2.py`, `src/rueda-interactiva.html`).
