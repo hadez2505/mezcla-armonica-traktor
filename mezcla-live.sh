@@ -51,7 +51,7 @@ fi
 
 # ---------- 2. página ----------
 abrir_pagina() {
-  local url="file://$PAGINA"
+  local url="file://$PAGINA?port=$PORT"
   case "$(uname -s)" in
     Darwin)
       # Chrome o Edge: son los únicos con Document Picture-in-Picture para el mini
@@ -70,14 +70,14 @@ abrir_pagina() {
       ;;
   esac
   echo "abrí esta dirección en Chrome o Edge:" >&2
-  echo "  file://$PAGINA" >&2
+  echo "  file://$PAGINA?port=$PORT" >&2
 }
 
 if [ "$SIN_ABRIR" -eq 1 ]; then
-  echo "página: no la abro (--sin-abrir). La dirección es file://$PAGINA"
+  echo "página: no la abro (--sin-abrir). La dirección es file://$PAGINA?port=$PORT"
 else
   echo "página: abriendo"
-  abrir_pagina || echo "no pude abrirla sola; la dirección es file://$PAGINA" >&2
+  abrir_pagina || echo "no pude abrirla sola; la dirección es file://$PAGINA?port=$PORT" >&2
 fi
 
 cat <<FIN

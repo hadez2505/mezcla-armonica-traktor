@@ -165,7 +165,17 @@ function openKey(n,l){ const k = ((n - 7 - 1) % 12 + 12) % 12 + 1; return k + (l
 function musical(n,l){ return l==='A' ? NMN[n] : NMJ[n]; }
 
 /* ---------- en vivo: lógica pura (sin DOM, testeable) ---------- */
-const REL_URL = 'http://127.0.0.1:8080';
+// Puerto del receptor: 8080 por defecto, o ?port=NNNN si el lanzador usa otro.
+// Sin esto, arrancar en otro puerto dejaba la página conectando a la nada.
+function receptorPort(search){
+  const m = String(search || '').match(/[?&]port=(\d{2,5})\b/);
+  const n = m ? +m[1] : 8080;
+  return n >= 1 && n <= 65535 ? n : 8080;
+}
+function relUrl(){
+  const search = (typeof location !== 'undefined' && location.search) || '';
+  return 'http://127.0.0.1:' + receptorPort(search);
+}
 
 // Traktor marca con "~" la tonalidad que dedujo al mover el tempo (Key Lock apagado).
 // Ej.: "~ 1m" = aproximada. Se limpia el prefijo y se conserva el dato.
@@ -530,7 +540,7 @@ function liveEvent(ev){
 function liveConnect(){
   if (LIVE.es){ LIVE.es.close(); LIVE.es = null; }
   if (typeof EventSource === 'undefined'){ liveRender(); return; }
-  const es = new EventSource(REL_URL + '/events');
+  const es = new EventSource(relUrl() + '/events');
   LIVE.es = es;
   es.onopen  = () => { LIVE.on = true;  liveRender(); };
   es.onerror = () => { LIVE.on = false; liveRender(); };   // EventSource reintenta solo

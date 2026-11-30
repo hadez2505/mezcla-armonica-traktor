@@ -34,14 +34,14 @@ Comportamiento verificado: 128 → 135 BPM devuelve +5,47 % = +92 cents = +0,92 
 
 ### Por construir
 
-**S6 · Detección en vivo del deck — ⬜**
+**S6 · Detección en vivo del deck — ✅ hecho (T3 emisor, T2 receptor, T5 página)**
 El sistema recibe del deck cargado de Traktor Pro 4, como dato: título, artista, tonalidad y BPM. Sin OCR y sin huella de audio.
 Fuente: mod QML (`traktor-api-client`, adaptación TP4), que publica por POST a `http://localhost:8080`:
 `/deckLoaded/<deck>`, `/updateDeck/<deck>`, `/updateMasterClock`, `/updateChannel`.
 Campos relevantes verificados en el código del mod: `content.title`, `content.artist`, `content.musical_key`, `content.legacy_key`, `tempo.base_bpm`, `track.content.file_path`.
 Aceptación: cargar un tema en el deck A y ver llegar el POST con tonalidad y BPM correctos.
 
-**S7 · Sin listas ni carga manual — ⬜**
+**S7 · Sin listas ni carga manual — ✅ hecho**
 Ningún paso manual por tema: la app sabe qué está cargado porque Traktor se lo informa.
 Aceptación: 30 minutos cambiando de tema sin tocar nada más que Traktor.
 
@@ -50,15 +50,15 @@ Texto original: "Para la tonalidad del deck cargado, muestra los destinos agrupa
 Por qué se cae: los destinos son tonalidades, no temas, y una tonalidad no tiene BPM. Ordenarlas por tempo no significa nada. La versión que sí tenía sentido exigía exportar la biblioteca a un JSON y cruzarla en la página; el usuario decidió no hacerlo.
 Consecuencia: la vista sigue ordenada por veredicto armónico solamente, y el modo mini de S11 muestra tonalidades, no temas concretos.
 
-**S9 · Todo local — ⬜**
+**S9 · Todo local — ✅ hecho**
 Nada sale a internet. Todo en 127.0.0.1.
 Aceptación: con la red desconectada la app funciona igual.
 
-**S10 · Instalación reversible del mod — ⬜**
+**S10 · Instalación reversible del mod — ✅ hecho (instalador y desinstalador verificados)**
 Backup de la carpeta D2 antes de tocar, script de desinstalación, y verificación de que Traktor compiló el mapping (Traktor descarta en silencio un mapping que no compila).
 Aceptación: desinstalar deja Traktor exactamente como estaba.
 
-**S11 · Modo mini flotante (guía sobre Traktor) — ⬜**
+**S11 · Modo mini flotante (guía sobre Traktor) — ✅ hecho, con un límite: no flota sobre Traktor en macOS**
 Una ventana chica, siempre visible y sin estorbar, con lo mínimo para decidir la próxima mezcla.
 - Botón «mini» en la página. Abre una ventana flotante con **Document Picture-in-Picture** (Chrome/Edge 116+). Verificado en esta máquina: desde `file://` el contexto es seguro y `'documentPictureInPicture' in window` es `true` (Chrome 156).
 - Tamaño inicial ~280×200, redimensionable; el contenido se adapta al ancho, sin scroll.
@@ -92,10 +92,10 @@ Lo que queda disponible, sin decidir todavía:
 | T2 | Receptor HTTP local que registra los POST de Traktor y los publica por SSE | S6 | inline | **hecho** | `f801008` |
 | T3 | Instalar el mod QML en TP4 y verificar eventos reales de la biblioteca | S6, S10 | inline | **hecho** | `4b80b9b` + instalación del 2026-11-29 18:02 |
 | T4 | Puente receptor → página (SSE con CORS local) | S6, S9 | inline | **hecho** | ver T5 |
-| T5 | Conectar la página existente a la fuente en vivo | S6, S7, S8 | inline | **hecho** | pendiente de commit |
+| T5 | Conectar la página existente a la fuente en vivo | S6, S7, S8 | inline | **hecho** | `c2c8bfb` + `4c20497` + `f99da55` |
 | T6 | Orden por BPM contra master clock | S8 | inline | **descartada** (S8 sin efecto) | — |
 | T7 | Empaquetado para bolo y desinstalador | S9, S10 | inline | **hecha** | — |
-| T8 | Modo mini flotante sobre Traktor | S11 | inline | **hecha** (flotante verificado; falta probar sobre pantalla completa de macOS) | — |
+| T8 | Modo mini flotante sobre Traktor | S11 | inline | **hecha** (ventana compacta sí; encima de Traktor no, verificado por el usuario) | `bc51dd6`, `1bab9cf` |
 
 **T7 hecha (2026-11-29)** — Dos comandos, en la raíz y en `tools/`:
 

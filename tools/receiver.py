@@ -283,10 +283,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, b"not found")
 
     def _sse(self):
+        # subscribe() nunca devuelve None: si el cupo está lleno desaloja al más viejo
         sub = self.store.subscribe()
-        if sub is None:
-            self._send(503, b"too many clients")
-            return
         try:
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream; charset=utf-8")
