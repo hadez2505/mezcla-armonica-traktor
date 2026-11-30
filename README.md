@@ -535,6 +535,7 @@ tools/
 docs/
   investigacion.md          teoría y fuentes: círculo de quintas, MIK, detección, Key Lock
   auditoria-mod-traktor.md  auditoría de seguridad del mod de terceros
+  rekordbox-investigacion.md  por qué Rekordbox no se puede integrar sin hardware
   pantalla.png              captura de la página en vivo
   *.png *.svg               infografías generadas
 tests/
