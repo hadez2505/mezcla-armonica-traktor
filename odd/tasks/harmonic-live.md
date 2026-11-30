@@ -62,7 +62,9 @@ Aceptación: desinstalar deja Traktor exactamente como estaba.
 Una ventana chica, siempre visible y sin estorbar, con lo mínimo para decidir la próxima mezcla.
 - Botón «mini» en la página. Abre una ventana flotante con **Document Picture-in-Picture** (Chrome/Edge 116+). Verificado en esta máquina: desde `file://` el contexto es seguro y `'documentPictureInPicture' in window` es `true` (Chrome 156).
 - Tamaño inicial ~280×200, redimensionable; el contenido se adapta al ancho, sin scroll.
-- Contenido mínimo: tonalidad del deck seguido en grande, los tres destinos más seguros de la rueda (con su tonalidad), y la relación con el otro deck. **Sin temas concretos**: la biblioteca no se carga en la página.
+- Contenido mínimo: tonalidad del deck seguido en grande, tiempo, **dos filas de tres destinos** —nivel 1 «conviene siempre» en verde y nivel 2 «con intención» en ámbar, con los colores de la rueda— y la relación con el otro deck. **Sin temas concretos**: la biblioteca no se carga en la página.
+- **Volver a la versión grande**: el botón «mini» alterna (un clic abre, otro cierra) y la ventana chica tiene una × que la cierra y devuelve el foco a la página. Las dos salidas, porque cerrar una ventana flotante con el mouse no siempre es evidente.
+- Si el navegador se niega a abrir la ventana (sin gesto del usuario), el botón lo dice en vez de quedarse en silencio.
 - Se actualiza con los mismos eventos del receptor: **no abre una segunda conexión**.
 - Si el navegador no soporta Document PiP, abre una ventana chica normal y avisa que no quedará encima.
 - Todo local, sin dependencias.
@@ -89,6 +91,11 @@ Aceptación: con Traktor en ventana maximizada, el mini queda visible por encima
 | T6 | Orden por BPM contra master clock | S8 | inline | **descartada** (S8 sin efecto) | — |
 | T7 | Empaquetado para bolo y desinstalador | S9, S10 | inline | pendiente | — |
 | T8 | Modo mini flotante sobre Traktor | S11 | inline | **hecha** (flotante verificado; falta probar sobre pantalla completa de macOS) | — |
+
+**L15 (2026-11-29)** — Corrección del usuario, literal:
+> primero, no hay forma de volver a la version grande y segundo quiero que se vea no solo hasta lo seguro sino el segundo nivel, conlos colores correspondientes. dime que entendiste antes de hacerlo
+
+→ Dos defectos aceptados: (1) el mini no tenía salida; ahora el botón alterna y hay × en la ventana; (2) el mini mostraba sólo tres del nivel 1. Se acordó **tres y tres**: tres del nivel 1 en verde y tres del nivel 2 en ámbar, con los colores de la rueda. Dato que apareció al revisarlo: cada nivel tiene cinco destinos, no tres (desde 8A, nivel 1 = 7A, 7B, 8B, 9A, 9B; nivel 2 = 6A, 6B, 10A, 10B, 11B), así que mostrar todo eran diez recuadros; el usuario eligió el recorte a tres por nivel.
 
 **T8 hecha (2026-11-29)** — El botón «mini» abre una ventana flotante real con Document Picture-in-Picture (verificado en Chrome 156: `documentPictureInPicture.window` existe y `MINI.flotante === true`). Contenido probado con una carga real del deck B (Give Me Everything, 5A, 129 bpm): el mini mostró `deck B`, `5A`, `129 bpm · 0:00 / 4:26` y los destinos `4A, 6A, 5B`, que es exactamente Fa menor, Sol menor y Mib mayor desde Do menor. Se actualiza con los mismos eventos: no abre una segunda conexión.
 

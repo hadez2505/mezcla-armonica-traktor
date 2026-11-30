@@ -51,6 +51,8 @@ const mini = {
   desde8A: T.mejoresDestinos({ n: 8, l: 'A' }, 3).map(r => `${r.n}${r.l}`),
   desde5A: T.mejoresDestinos({ n: 5, l: 'A' }, 3).map(r => `${r.n}${r.l}`),
   desde1A: T.mejoresDestinos({ n: 1, l: 'A' }, 3).map(r => `${r.n}${r.l}`),
+  nivel2_8A: T.mejoresDestinos({ n: 8, l: 'A' }, 3, 2).map(r => `${r.n}${r.l}`),
+  nivel2_5A: T.mejoresDestinos({ n: 5, l: 'A' }, 3, 2).map(r => `${r.n}${r.l}`),
   reglas: [
     T.reglaDeMezcla({ n: 8, l: 'A' }, { n: 8, l: 'A' }),   // misma key
     T.reglaDeMezcla({ n: 8, l: 'A' }, { n: 7, l: 'A' }),   // ±1 quinta
