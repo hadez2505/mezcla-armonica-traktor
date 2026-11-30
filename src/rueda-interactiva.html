@@ -501,6 +501,47 @@ function liveRender(){
     rel.textContent = '';
   }
 }
+// Mezcla un payload en el estado del deck. Devuelve el estado ANTERIOR, que es el que
+// decide si la carga es nueva (hay que comparar contra lo que había, no contra lo nuevo).
+function mergeDeck(deck, body, carga){
+  const cur = LIVE.decks[deck] || {};
+  const fromText = camelotFromEvent(body);
+  LIVE.decks[deck] = {
+    title: body.title || cur.title || '',
+    key: fromText || cur.key || null,
+    bpm: body.bpm ? normalizeBpm(body.bpm) : (cur.bpm || null),
+    lock: 'isKeyLockOn' in body ? body.isKeyLockOn : cur.lock,
+    elapsed: 'elapsedTime' in body ? body.elapsedTime : cur.elapsed,
+    length: body.trackLength != null ? body.trackLength : cur.length,
+    trackId: carga ? trackId(body) : cur.trackId
+  };
+  return cur;
+}
+
+// Al conectar, el receptor ya tiene eventos en memoria: se aplican para no esperar
+// hasta 7 s a que Traktor repita el aviso. No mueve la referencia de golpe: al final
+// queda el deck de la última carga, que es lo que estaba sonando.
+async function liveHydrate(){
+  let evs = null;
+  try {
+    const r = await fetch(relUrl() + '/recent', {cache: 'no-store'});
+    if (r.ok) evs = await r.json();
+  } catch(e){ return; }
+  if (!Array.isArray(evs) || !evs.length) return;
+  let ultima = {deck: null, t: -1};
+  for (const ev of evs){
+    const parts = String(ev.path || '').split('/').filter(Boolean);
+    if (parts[0] !== 'deckLoaded' && parts[0] !== 'updateDeck') continue;
+    if (parts[1] !== 'A' && parts[1] !== 'B') continue;
+    mergeDeck(parts[1], ev.body || {}, true);
+    if (parts[0] === 'deckLoaded' && (ev.body || {}).title && (ev.t || 0) >= ultima.t){
+      ultima = {deck: parts[1], t: ev.t || 0};
+    }
+  }
+  if (ultima.deck) LIVE.sig = ultima.deck;
+  render();
+}
+
 function liveEvent(ev){
   const body = ev.body || {};
   const parts = (ev.path || '').split('/').filter(Boolean);
@@ -514,21 +555,10 @@ function liveEvent(ev){
   if (kind !== 'deckLoaded' && kind !== 'updateDeck') return;
   if (deck !== 'A' && deck !== 'B') return;
 
-  const cur = LIVE.decks[deck] || {};
-  const fromText = camelotFromEvent(body);
-
   // El aviso repetido de "deck cargado" no mueve nada: sólo cuenta si el tema cambió.
+  const cur = LIVE.decks[deck] || {};
   const cargaReal = kind === 'deckLoaded' && isNewLoad(cur.trackId, body);
-
-  LIVE.decks[deck] = {
-    title: body.title || cur.title || '',
-    key: fromText || cur.key || null,
-    bpm: body.bpm ? normalizeBpm(body.bpm) : (cur.bpm || null),
-    lock: 'isKeyLockOn' in body ? body.isKeyLockOn : cur.lock,
-    elapsed: 'elapsedTime' in body ? body.elapsedTime : cur.elapsed,
-    length: body.trackLength != null ? body.trackLength : cur.length,
-    trackId: cargaReal ? trackId(body) : cur.trackId
-  };
+  mergeDeck(deck, body, cargaReal);
   // Al abrir, el primer deck que aparece fija la referencia. La primera aparición del
   // OTRO deck no se la roba: eso evita el salto inicial de A a B sin hacer nada.
   const primeraVez = !cur.trackId;
@@ -542,7 +572,7 @@ function liveConnect(){
   if (typeof EventSource === 'undefined'){ liveRender(); return; }
   const es = new EventSource(relUrl() + '/events');
   LIVE.es = es;
-  es.onopen  = () => { LIVE.on = true;  liveRender(); };
+  es.onopen  = () => { LIVE.on = true;  liveRender(); liveHydrate(); };
   es.onerror = () => { LIVE.on = false; liveRender(); };   // EventSource reintenta solo
   es.onmessage = m => { try { liveEvent(JSON.parse(m.data)); } catch(e){} };
 }
