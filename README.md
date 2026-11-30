@@ -124,7 +124,10 @@ atrasado en lugar de acumular.
   real. Sin Node la suite **no falla**: avisa en pantalla que la página quedó sin verificar y
   sigue con las 31 verificaciones que no la necesitan. Con `MEZCLA_REQUIRE_NODE=1` esa omisión
   pasa a ser una falla — es lo que corresponde en CI.
-- Opcional: **librsvg** (`brew install librsvg`) sólo si vas a regenerar las infografías.
+- **librsvg** para generar y verificar las infografías (`brew install librsvg` en macOS,
+  `apt install librsvg2-bin` en Linux). `tools/gen_infografia_v2.py` lo usa para pasar SVG a
+  PNG, y `tests/run.sh` lo invoca al comprobar el generador: sin él esa parte de la suite
+  falla, así que no es opcional si querés la suite entera en verde.
 
 ---
 
