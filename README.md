@@ -394,15 +394,15 @@ concretos de la biblioteca— se evaluó y el usuario decidió no hacerla.
 
 | Tarea | Qué hizo | Commit |
 |---|---|---|
-| T0 | Pruebas iniciales de la base construida | `588b1ec` |
-| T1 | Scaffold del repo y migración | `588b1ec` |
-| T2 | Receptor HTTP local con SSE | `f801008` |
-| T3 | Mod QML instalado y eventos reales verificados | `4b80b9b` |
-| T4 | Puente receptor → página (SSE + CORS) | `c2c8bfb` |
-| T5 | Página conectada a la fuente en vivo | `c2c8bfb`, `4c20497`, `f99da55` |
+| T0 | Pruebas iniciales de la base construida | `d11c7db` |
+| T1 | Scaffold del repo y migración | `d11c7db` |
+| T2 | Receptor HTTP local con SSE | `ad95949` |
+| T3 | Mod QML instalado y eventos reales verificados | `0f383c1` |
+| T4 | Puente receptor → página (SSE + CORS) | `4c63926` |
+| T5 | Página conectada a la fuente en vivo | `4c63926`, `e77dbd4`, `dffc60c` |
 | T6 | Orden por BPM | ⛔ descartada con S8 |
-| T7 | Lanzador y desinstalador | `a1b094e` |
-| T8 | Modo mini flotante | `bc51dd6`, `1bab9cf` |
+| T7 | Lanzador y desinstalador | `49b8a3a` |
+| T8 | Modo mini flotante | `ba8e95d`, `858b77c` |
 
 ---
 
