@@ -208,6 +208,7 @@ class Handler(BaseHTTPRequestHandler):
         if not origin_allowed(origin):
             # un POST cross-origin inyectaría eventos falsos: se descarta y no se registra
             self.store.error()
+            self.close_connection = True
             left = min(n, MAX_BODY * 10)
             while left > 0:
                 chunk = self.rfile.read(min(65536, left))
@@ -220,6 +221,10 @@ class Handler(BaseHTTPRequestHandler):
             # drenar antes de responder: si cerramos con el cuerpo a medio enviar,
             # el cliente ve un broken pipe en vez del 413
             self.store.error()
+            # el drenado se corta en MAX_BODY * 10: si el cuerpo declarado es mayor,
+            # quedan bytes sin leer y con keep-alive el request siguiente de ese socket
+            # se parsearía a mitad del cuerpo. Un 413 nunca reusa la conexión.
+            self.close_connection = True
             left = min(n, MAX_BODY * 10)
             while left > 0:
                 chunk = self.rfile.read(min(65536, left))
