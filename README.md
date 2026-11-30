@@ -117,8 +117,9 @@ atrasado en lugar de acumular.
 - **Traktor Pro 4** con un **Kontrol D2** declarado en Controller Manager. El mod se instala
   sobre el QML del D2.
 - **Python 3.9 o superior**. Sólo biblioteca estándar, sin `pip install`.
-- **Chrome o Edge**. La guía flotante usa Document Picture-in-Picture, que Safari no tiene.
-  El resto de la página funciona en cualquier navegador.
+- **Chrome, Edge o Firefox 151+**. La guía flotante usa Document Picture-in-Picture, que
+  Safari no tiene (ni Safari 27): ahí la página abre una ventana normal y avisa que no
+  quedará encima. El resto de la página funciona en cualquier navegador.
 - Opcional: **Node 18+** para la suite completa de pruebas, y **librsvg**
   (`brew install librsvg`) sólo si vas a regenerar las infografías.
 
@@ -171,7 +172,8 @@ En Traktor: **Preferences → Controller Manager → Add… → Traktor → Kont
 ./mezcla-live.sh
 ```
 
-Levanta el receptor si no está corriendo y abre la página en Chrome o Edge.
+Levanta el receptor si no está corriendo y abre la página en Chrome o Edge (los que el
+lanzador busca primero; Firefox 151+ también sirve abriéndola a mano).
 
 ### Desinstalar
 
