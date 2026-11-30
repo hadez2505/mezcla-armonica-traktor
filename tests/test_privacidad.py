@@ -59,11 +59,16 @@ def detectar(texto):
     return problemas
 
 
+# Archivos donde los patrones son el contenido, no una fuga: esta misma prueba
+# los declara como fixtures para verificar que el detector atrapa.
+IGNORADOS = {"tests/test_privacidad.py"}
+
+
 def versionados():
     """Los archivos que git publica (no los locales como events.jsonl)."""
     salida = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT,
                             capture_output=True, check=True).stdout
-    return [p.decode() for p in salida.split(b"\0") if p]
+    return [p.decode() for p in salida.split(b"\0") if p and p.decode() not in IGNORADOS]
 
 
 class DetectorTest(unittest.TestCase):
