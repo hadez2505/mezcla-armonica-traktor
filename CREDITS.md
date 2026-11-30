@@ -16,17 +16,24 @@ originales conservan todos sus derechos.
 
 - **Autor**: [abuzucom](https://github.com/abuzucom)
 - **Repositorio**: https://github.com/abuzucom/1a2n-track-id
-- **Licencia**: MIT
+- **Licencia**: **MIT** el mod (`traktor-mod/D2`, Copyright (c) 2024 Erik Minekus); el
+  repositorio upstream es **BSD-3-Clause** (Copyright (c) 2026 ABUZUCOM LLC). Los dos textos
+  de licencia viajan dentro de `vendor/`.
 - **Versión usada**: commit `8a5ca2c2c792b222aee44c9d72fef8280a61fb39` (26 de noviembre de 2026)
 - **Qué hace por nosotros**: agrega al QML del Kontrol D2 un cliente HTTP que publica cada
   cambio de estado de Traktor (deck cargado, tempo, tonalidad, niveles) a un servidor local.
   Es el **emisor** de todo el sistema: sin él, la página no tendría de dónde leer.
-- **Qué se toma**: el mod completo, sin modificarlo. No se versiona en este repositorio:
-  `tools/install-traktor-mod.sh` lo descarga en ese commit fijo y lo valida antes de copiarlo.
-- **Qué NO se hizo**: no se editó su código, no se redistribuye, y no se usa su instalador ni su
-  validador (ambos reescritos; ver `docs/auditoria-mod-traktor.md`).
+- **Qué se toma**: el mod completo, sin modificarlo, **vendorizado** en
+  `vendor/1a2n-track-id/` junto a su `MANIFEST.sha256`. `tools/install-traktor-mod.sh` verifica
+  el manifiesto antes de copiar y **no usa red**: instalar no depende de GitHub ni de que el
+  repositorio de un tercero siga existiendo. La procedencia completa está en
+  [`vendor/README.md`](vendor/README.md).
+- **Qué NO se hizo**: no se editó su código; se redistribuye bajo su licencia MIT con el aviso
+  de copyright incluido (`traktor-mod/D2/LICENSE` y `Api/LICENSE`). No se usa su instalador ni
+  su validador (ambos reescritos; ver `docs/auditoria-mod-traktor.md`).
 
-El texto de la licencia MIT del mod aplica sólo a su código, no a este repositorio.
+El texto de la licencia MIT del mod aplica sólo a su código, no a este repositorio. Las
+licencias de este repo y del mod son independientes.
 
 ---
 

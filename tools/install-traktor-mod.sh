@@ -8,8 +8,8 @@
 #
 # Qué hace este script:
 #   1. exige Traktor cerrado y un backup previo
-#   2. baja el mod en un commit fijo (reproducible) a .cache/
-#   3. valida el QML con el validador del repo (Traktor descarta en silencio lo que no compila)
+#   2. verifica el mod vendorizado contra su manifiesto (sin red, sin git)
+#   3. valida el QML con el validador propio (Traktor descarta en silencio lo que no compila)
 #   4. copia con sudo, verifica archivo por archivo con cmp
 #   5. registra hashes y el estado de la firma después del cambio
 #
@@ -20,6 +20,8 @@
 #              ~/Backups/mezcla-live, o MEZCLA_BACKUP_ROOT si está definida)
 set -euo pipefail
 
+# Procedencia del código vendorizado en vendor/1a2n-track-id/ (BSD-3-Clause el repo,
+# MIT el mod; ver vendor/README.md). Sólo informativo: la integridad la da el manifiesto.
 MOD_REPO="https://github.com/abuzucom/1a2n-track-id"
 MOD_SHA="8a5ca2c2c792b222aee44c9d72fef8280a61fb39"
 
@@ -43,9 +45,8 @@ done
 
 cd "$(dirname "$0")/.." || exit 2
 ROOT="$PWD"
-CACHE="$ROOT/.cache/traktor-mod-src"
 LOG_DIR="$ROOT/odd/backups"
-mkdir -p "$CACHE" "$LOG_DIR"
+mkdir -p "$LOG_DIR"
 
 # ---------- 1. precondiciones ----------
 if pgrep -f "Traktor Pro 4.app/Contents/MacOS/Traktor Pro 4" >/dev/null 2>&1; then
@@ -91,17 +92,20 @@ if lsof -nP -iTCP:8080 -sTCP:LISTEN >/dev/null 2>&1; then
 fi
 echo "puerto 8080: libre"
 
-# ---------- 2. código del mod, en un commit fijo ----------
-if [ ! -d "$CACHE/.git" ]; then
-  echo "clonando el mod en $MOD_SHA ..."
-  git clone -q "$MOD_REPO" "$CACHE"
+# ---------- 2. código del mod, verificado contra el manifiesto ----------
+# Ya no se clona nada: los archivos viven en vendor/. Se comprueba byte por byte
+# antes de validar, para que una edición local en vendor/ no llegue a Traktor.
+MOD_DIR="$ROOT/vendor/1a2n-track-id/traktor-mod/D2"
+MANIFEST_DIR="$ROOT/vendor/1a2n-track-id"
+[ -d "$MOD_DIR" ] || die "falta vendor/1a2n-track-id/traktor-mod/D2"
+[ -f "$MANIFEST_DIR/MANIFEST.sha256" ] || die "falta vendor/1a2n-track-id/MANIFEST.sha256"
+
+echo "verificando el código del mod contra el manifiesto ..."
+if ! ( cd "$MANIFEST_DIR" && shasum -c MANIFEST.sha256 >/dev/null 2>&1 ); then
+  ( cd "$MANIFEST_DIR" && shasum -c MANIFEST.sha256 2>&1 | grep -v ': OK$' >&2 ) || true
+  die "vendor/ no coincide con MANIFEST.sha256: no se copia nada"
 fi
-git -C "$CACHE" fetch -q origin
-git -C "$CACHE" checkout -q "$MOD_SHA" || die "no pude poner el repo en $MOD_SHA"
-MOD_DIR="$CACHE/traktor-mod/D2"
-CHECKER="$CACHE/scripts/check-qml-mod.mjs"
-[ -d "$MOD_DIR" ] || die "el repo no tiene traktor-mod/D2"
-[ -f "$CHECKER" ] || die "falta el validador scripts/check-qml-mod.mjs"
+echo "mod verificado: $(grep -c . "$MANIFEST_DIR/MANIFEST.sha256") archivos"
 
 # ---------- 3. validación del QML ----------
 # Validador propio en Python: mismo chequeo estructural, sin Node y sin ejecutar

@@ -175,8 +175,9 @@ bash tools/install-traktor-mod.sh             # pide sudo
 El script:
 
 1. exige Traktor cerrado y un respaldo previo;
-2. baja el mod en un **commit fijo** (`8a5ca2c2c792b222aee44c9d72fef8280a61fb39`), para que
-   instalar hoy o en seis meses dé lo mismo;
+2. verifica el mod **vendorizado** en `vendor/1a2n-track-id/` contra su `MANIFEST.sha256`, byte
+   por byte y **sin red**: instalar hoy o en seis meses da lo mismo, y no depende de que el
+   repositorio de un tercero siga existiendo;
 3. valida el QML con un validador propio —Traktor descarta en silencio lo que no compila;
    quedarse sin eventos y sin error visible es el peor final posible—;
 4. copia con `sudo` y **verifica archivo por archivo con `cmp`**;
@@ -438,7 +439,7 @@ concretos de la biblioteca— se evaluó y el usuario decidió no hacerla.
 bash tests/run.sh                                       # todo
 python3 tests/baseline.py                               # 68 verificaciones de la base y la página
 MEZCLA_REQUIRE_NODE=1 bash tests/run.sh                 # sin Node falla en vez de omitir (CI)
-python3 -m unittest discover -s tests -p 'test_*.py'    # 44 pruebas de unidad
+python3 -m unittest discover -s tests -p 'test_*.py'    # 48 pruebas de unidad
 ```
 
 Qué cubren, y por qué así:
@@ -467,6 +468,10 @@ Qué cubren, y por qué así:
   rutas `/Users/<usuario>` se filtraron una vez: `tests/test_privacidad.py` falla si un archivo
   versionado trae un correo que no sea de GitHub, una ruta de usuario real, o si el correo
   personal aparece en los metadatos de algún commit.
+- **Que el mod vendorizado sea el auditado.** `tests/test_vendor_manifest.py` recalcula el
+  sha256 de los 9 archivos de `vendor/` y falla si alguno cambió o si apareció uno sin declarar.
+  Es lo que impide que una edición local en `vendor/` llegue a Traktor: el instalador verifica
+  lo mismo con `shasum -c` antes de copiar.
 
 ---
 
@@ -541,8 +546,13 @@ tests/
   test_baseline_node.py     2 pruebas del contrato sin Node
   test_verificar_respaldo.py 5 pruebas del verificador de respaldo
   test_privacidad.py        8 pruebas de la guardia de privacidad
+  test_vendor_manifest.py    4 pruebas del mod vendorizado
+vendor/
+  1a2n-track-id/            el mod QML del Kontrol D2, byte a byte del commit 8a5ca2c
+    MANIFEST.sha256         sha256 de los 9 archivos; el instalador lo verifica antes de copiar
+  README.md                 procedencia, licencias y cómo actualizar
 odd/
-  tasks/harmonic-live.md    especificación, tareas y bitácora (S1–S11, T0–T8, L1–L18)
+  tasks/harmonic-live.md    especificación, tareas y bitácora (S1–S11, T0–T8, L1–L19)
   backups/                  evidencia de la instalación del mod
 ```
 
@@ -601,7 +611,7 @@ primero: dice qué se probó, qué se descartó y por qué.
 Para verificar el estado en un minuto:
 
 ```bash
-bash tests/run.sh                      # 112 verificaciones (75 si no hay Node)
+bash tests/run.sh                      # 116 verificaciones (79 si no hay Node)
 curl -s localhost:8080/health          # receptor arriba
 curl -s localhost:8080/stats | head -c 400
 ```
