@@ -1,0 +1,33 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  suite:
+    name: suite completa
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      # El generador de infografías (S3) pasa SVG a PNG con rsvg-convert.
+      # Sin esto, esa parte de la suite falla aunque todo lo demás esté bien.
+      - name: librsvg (rsvg-convert)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq librsvg2-bin
+
+      # MEZCLA_REQUIRE_NODE=1: sin Node la suite falla en vez de omitir la
+      # verificación de la página. En CI una omisión silenciosa es un falso verde.
+      - name: suite
+        run: MEZCLA_REQUIRE_NODE=1 bash tests/run.sh
