@@ -143,10 +143,10 @@ fuentes primarias de la tabla de arriba: son las que hicieron el trabajo difíci
 
 ## 8. Licencia de este repositorio
 
-El código propio **todavía no tiene licencia declarada**, así que por ahora rige el derecho de
-autor por defecto (todos los derechos reservados). Si vas a reusarlo, abrí un issue.
+El código propio está bajo **MIT** (ver [`LICENSE`](LICENSE)): podés usar, modificar y
+redistribuir el proyecto manteniendo el aviso de copyright. Es la misma licencia del mod del que
+depende, así que no agrega fricción de compatibilidad.
 
-La recomendación, mientras tanto, es **MIT** para el código: es la misma licencia del mod del que
-depende el proyecto, permite reusar y mejorar sin fricción, y es lo que corresponde a una
-herramienta de estudio sin ánimo comercial. Cuando se agregue el archivo `LICENSE`, esta sección
-se reemplaza por la referencia a ese archivo.
+Eso cubre **sólo el código y los textos propios de este repositorio**. El mod QML conserva su
+licencia MIT original con su autor; la notación Camelot es una marca registrada de Mixed In Key;
+y las fuentes citadas en la sección 3 conservan todos sus derechos.
