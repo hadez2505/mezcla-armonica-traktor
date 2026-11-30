@@ -439,7 +439,7 @@ concretos de la biblioteca— se evaluó y el usuario decidió no hacerla.
 bash tests/run.sh                                       # todo
 python3 tests/baseline.py                               # 68 verificaciones de la base y la página
 MEZCLA_REQUIRE_NODE=1 bash tests/run.sh                 # sin Node falla en vez de omitir (CI)
-python3 -m unittest discover -s tests -p 'test_*.py'    # 48 pruebas de unidad
+python3 -m unittest discover -s tests -p 'test_*.py'    # 49 pruebas de unidad
 ```
 
 Qué cubren, y por qué así:
@@ -541,7 +541,7 @@ tests/
   run.sh                    corre todo
   baseline.py               68 verificaciones sobre la base y la página real
   page_engine.mjs           extrae y ejecuta los bloques puros del HTML
-  test_receiver.py          15 pruebas del receptor
+  test_receiver.py          16 pruebas del receptor
   test_check_qml.py         14 pruebas del validador
   test_baseline_node.py     2 pruebas del contrato sin Node
   test_verificar_respaldo.py 5 pruebas del verificador de respaldo
@@ -609,7 +609,7 @@ primero: dice qué se probó, qué se descartó y por qué.
 Para verificar el estado en un minuto:
 
 ```bash
-bash tests/run.sh                      # 116 verificaciones (79 si no hay Node)
+bash tests/run.sh                      # 117 verificaciones (80 si no hay Node)
 curl -s localhost:8080/health          # receptor arriba
 curl -s localhost:8080/stats | head -c 400
 ```
