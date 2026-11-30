@@ -8,8 +8,15 @@ on:
 
 jobs:
   suite:
-    name: suite completa
-    runs-on: ubuntu-latest
+    # macOS es la plataforma del producto: es la corrida que importa. Linux es el
+    # segundo par de ojos — la lógica no depende del sistema, y portar a Windows
+    # está en la lista, así que conviene que siga siendo portable.
+    name: suite (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
 
     steps:
       - uses: actions/checkout@v4
@@ -24,7 +31,12 @@ jobs:
 
       # El generador de infografías (S3) pasa SVG a PNG con rsvg-convert.
       # Sin esto, esa parte de la suite falla aunque todo lo demás esté bien.
-      - name: librsvg (rsvg-convert)
+      - name: librsvg (macOS)
+        if: runner.os == 'macOS'
+        run: brew install librsvg
+
+      - name: librsvg (Linux)
+        if: runner.os == 'Linux'
         run: sudo apt-get update -qq && sudo apt-get install -y -qq librsvg2-bin
 
       # MEZCLA_REQUIRE_NODE=1: sin Node la suite falla en vez de omitir la
