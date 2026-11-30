@@ -219,6 +219,36 @@ class ReceiverTest(unittest.TestCase):
         code, _, _ = self.post("/updateDeck/A", None, raw=b"x" * (receiver.MAX_BODY + 10))
         self.assertEqual(code, 413)
 
+    def test_15_413_cierra_la_conexion(self):
+        """Un 413 no puede dejar el socket reutilizable.
+
+        El cuerpo se drena hasta MAX_BODY*10, así que un cuerpo declarado más grande
+        queda con bytes sin leer: con keep-alive el siguiente request de ese socket se
+        parsearía a mitad del cuerpo. Cerrar siempre elimina la clase entera.
+        """
+        s = socket.create_connection(("127.0.0.1", self.port), timeout=10)
+        try:
+            cuerpo = b"x" * (receiver.MAX_BODY * 2)
+            cabecera = (b"POST /updateDeck/A HTTP/1.1\r\nHost: 127.0.0.1\r\n"
+                        b"Content-Type: application/json\r\n"
+                        b"Content-Length: " + str(len(cuerpo)).encode() + b"\r\n\r\n")
+            s.sendall(cabecera + cuerpo)
+            respuesta = b""
+            while b"\r\n\r\n" not in respuesta:
+                trozo = s.recv(4096)
+                if not trozo:
+                    break
+                respuesta += trozo
+            self.assertIn(b"413", respuesta.split(b"\r\n")[0], respuesta[:200])
+            s.settimeout(5)
+            try:
+                resto = s.recv(65536)
+            except socket.timeout:
+                self.fail("el servidor dejó la conexión abierta después del 413")
+            self.assertEqual(resto, b"", "se esperaba el cierre del socket tras el 413")
+        finally:
+            s.close()
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
